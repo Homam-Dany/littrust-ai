@@ -1,0 +1,67 @@
+name: littrust-${LITTRUST_MODE:-demo}
+services:
+  db:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_USER: littrust
+      POSTGRES_DB: littrust
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Exécutez le script de démarrage pour générer .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "littrust", "-d", "littrust"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    mem_limit: 512m
+  api:
+    image: littrust-api:0.1.0
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      LITTRUST_MODE: ${LITTRUST_MODE:-demo}
+      LITTRUST_SECURE_COOKIES: ${LITTRUST_SECURE_COOKIES:-0}
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn littrust.main:create_app --factory --host 0.0.0.0 --no-access-log --no-proxy-headers"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [gateway, private]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+    mem_limit: 512m
+  web:
+    image: littrust-web:0.1.0
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["127.0.0.1:${LITTRUST_PORT:-8080}:8080"]
+    networks: [gateway]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 128m
+
+networks:
+  gateway:
+  private:
+    internal: true
+volumes:
+  db-data:

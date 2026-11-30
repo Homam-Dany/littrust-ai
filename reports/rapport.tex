@@ -1,0 +1,37 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\title{LitTrust AI\\Observatoire intelligent de la recommandation littéraire}
+\author{Homam Dany \and Houssam El Hajioui}
+\date{Master IDIA, FST Tanger\\Encadrement par Pr. Sanae Dahman\\2026--2027}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Ce rapport intermédiaire décrit le protocole de recherche et le premier incrément de LitTrust AI. Il établit la provenance des notices bibliographiques et documente le parcours qui relie l’import, le catalogue et des suggestions par genre. Les données et les vérifications de cette version portent sur le fonctionnement de la plateforme.
+\end{abstract}
+
+\section{Question de recherche}
+Par quels canaux les jeunes adultes découvrent-ils les livres et comment l’expertise, l’affinité, la popularité et l’authenticité s’associent-elles à leur confiance déclarée ? La population initialement envisagée est celle des volontaires de 18 à 25 ans. La tranche d’âge et la procédure de consentement restent à confirmer avec l’établissement.
+
+\section{Méthodes à comparer}
+Les baselines de classification reposeront sur des fréquences de classes et TF--IDF. BERT et CamemBERT fournissent des références pour le transfert sur du texte annoté \cite{devlin2019bert,martin2020camembert}. Sentence-BERT motive la comparaison d’une représentation sémantique avec une base lexicale \cite{reimers2019sbert}. Le filtrage collaboratif neuronal \cite{he2017ncf}, les attributions SHAP \cite{lundberg2017shap} et la génération augmentée par recherche documentaire \cite{lewis2020rag} sont des candidats selon le corpus et les objectifs. La littérature sur la crédibilité et les pratiques de lecture reste à compléter avant l’étude principale.
+
+\section{Corpus et évaluation}
+Le prototype exploite sept notices attribuées à Project Gutenberg. Les genres ont été attribués pour le catalogue, et les résumés ont été rédigés pour le projet. L’étude principale exige un corpus autorisé et une mesure séparée du canal de découverte et de chacune des dimensions perçues. On estime l’accord sur un lot doublement annoté avant de figer le guide. Les partitions doivent être groupées par participant, et la recommandation doit également être évaluée dans le temps. Les métriques prévues comprennent F1 macro, MAE, couverture et NDCG à rang fixé, avec intervalles et analyse des erreurs. Les associations estimées n’établissent aucune causalité.
+
+\section{Architecture et explicabilité}
+Angular communique avec FastAPI derrière un proxy Nginx. SQLAlchemy et Alembic structurent la persistance PostgreSQL. Un import conserve la source, le statut des droits, l’empreinte du fichier et le rapport de qualité. La transaction publie les notices valides d’un lot accepté, sans dupliquer les titres et auteurs déjà normalisés. Le premier classement sélectionne les livres des genres déclarés et affiche le genre qui motive chaque résultat.
+
+\section{Expérimentations et limites}
+La vérification technique couvre le schéma, l’import, la déduplication, les sessions et les permissions. Le journal du dépôt conserve les commandes et leurs résultats. Les histogrammes des notebooks décrivent uniquement la composition bibliographique. La mesure d’un score de confiance et le benchmark restent conditionnés par la collecte autorisée des observations et la validation du protocole. Le traitement de données personnelles exige des conditions de consentement, de durée de conservation et de retrait validées par l’établissement.
+
+\section{Conclusion}
+Le parcours bibliographique constitue une base pour reproduire et vérifier les imports. Les prochaines étapes sont le pilote du questionnaire, l’annotation et les comparaisons expérimentales documentées.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,82 @@
+<div class="page-intro">
+  <h1>Administration</h1>
+  <p>Consultez les comptes et gérez les accès lecteur et chercheur.</p>
+</div>
+
+@if (!api.user()) {
+  <p class="notice">Reconnectez-vous pour accéder à l’administration.</p>
+  <a class="button primary" routerLink="/connexion">Connexion</a>
+} @else {
+  @if (statsError()) {
+    <p class="notice error" role="alert">{{ statsError() }}</p>
+  } @else if (stats(); as counts) {
+    <dl class="metrics" aria-label="Comptes par rôle">
+      <div><span class="metric-icon"><lt-icon name="layers" /></span><div><dt>Comptes</dt><dd>{{ counts.readers + counts.researchers + counts.admins }}</dd></div></div>
+      <div><span class="metric-icon"><lt-icon name="user" /></span><div><dt>Lecteurs</dt><dd>{{ counts.readers }}</dd></div></div>
+      <div><span class="metric-icon"><lt-icon name="chart" /></span><div><dt>Chercheurs</dt><dd>{{ counts.researchers }}</dd></div></div>
+      <div><span class="metric-icon"><lt-icon name="shield" /></span><div><dt>Administrateurs</dt><dd>{{ counts.admins }}</dd></div></div>
+    </dl>
+  }
+
+  <section class="section panel" aria-labelledby="accounts-heading">
+    <h2 id="accounts-heading">Comptes utilisateurs</h2>
+    <form class="toolbar admin-toolbar" (ngSubmit)="submitFilters()">
+      <label>Rechercher par e-mail
+        <input type="search" name="query" maxlength="254" [(ngModel)]="query">
+      </label>
+      <label>Filtrer par rôle
+        <select name="role" [(ngModel)]="roleFilter">
+          <option value="">Tous les rôles</option>
+          <option value="reader">Lecteur</option>
+          <option value="researcher">Chercheur</option>
+          <option value="admin">Administrateur</option>
+        </select>
+      </label>
+      <button type="submit" class="button primary" [disabled]="savingId() !== null"><lt-icon name="search" />Rechercher</button>
+    </form>
+    <p class="field-help">Après un changement de rôle, la personne doit se reconnecter.</p>
+    @if (saved()) { <p class="notice" role="status">{{ saved() }}</p> }
+    @if (changeError()) { <p class="notice error" role="alert">{{ changeError() }}</p> }
+
+    @if (accountsError()) {
+      <p class="notice error" role="alert">{{ accountsError() }}</p>
+      <button class="button secondary" type="button" (click)="loadAccounts()">Réessayer</button>
+    } @else if (page(); as result) {
+      <p class="result-count" aria-live="polite">{{ result.total }} {{ result.total === 1 ? 'compte' : 'comptes' }}</p>
+      <ul class="admin-account-list" aria-label="Résultats de la recherche">
+        @for (account of result.items; track account.id) {
+          <li class="admin-account">
+            <div class="account-identity">
+              <strong>{{ account.email }}</strong>
+              <span class="tag">{{ labels[account.role] }}</span>
+            </div>
+            @if (account.role !== 'admin') {
+              <label><span class="sr-only">Nouveau rôle pour {{ account.email }}</span>
+                <select [ngModel]="drafts()[account.id] ?? account.role"
+                    (ngModelChange)="setDraft(account.id, $event)" [disabled]="savingId() !== null">
+                  <option value="reader">Lecteur</option>
+                  <option value="researcher">Chercheur</option>
+                </select>
+              </label>
+              <button class="button secondary" type="button" (click)="saveRole(account)"
+                [disabled]="savingId() !== null || !drafts()[account.id] || drafts()[account.id] === account.role"
+                [attr.aria-label]="'Enregistrer le rôle de ' + account.email">
+                {{ savingId() === account.id ? 'Enregistrement…' : 'Enregistrer' }}
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="empty">Aucun compte pour cette recherche.</li>
+        }
+      </ul>
+      @if (result.offset > 0 || result.offset + result.limit < result.total) {
+        <nav class="pagination" aria-label="Pages des comptes">
+          <button class="button secondary" type="button" (click)="loadAccounts(result.offset - result.limit)" [disabled]="savingId() !== null || result.offset === 0">Précédent</button>
+          <button class="button secondary" type="button" (click)="loadAccounts(result.offset + result.limit)" [disabled]="savingId() !== null || result.offset + result.limit >= result.total">Suivant</button>
+        </nav>
+      }
+    } @else {
+      <p role="status">Chargement des comptes…</p>
+    }
+  </section>
+}

@@ -1,0 +1,8 @@
+# Sources étudiées
+
+- **Project Gutenberg.** Les notices de démonstration renvoient aux éditions en ligne. L’application ne télécharge ni ne redistribue les textes. [Conditions de licence](https://www.gutenberg.org/policy/license.html)
+- **Open Library.** L’API convient aux consultations ponctuelles et les exports officiels aux chargements volumineux. Les règles de cadence, d’identification et de cache feront partie d’un futur connecteur. [API et limites](https://openlibrary.org/developers/api) · [Exports](https://openlibrary.org/data)
+- **Google Books.** Les fiches exposent les métadonnées des volumes et des indications territoriales d’accès. L’intégration dépend du paramétrage de l’API et de la validation des règles d’affichage et de réutilisation. [API Books](https://developers.google.com/books/docs/v1/using) · [Attribution](https://developers.google.com/books/branding)
+- **UCSD Book Graph.** Métadonnées, interactions et critiques. La collecte et le schéma documentés peuvent servir à l’étude de la recommandation. Les droits d’usage, la langue et les variables nécessaires au projet restent à valider sur l’extrait choisi. [UCSD Book Graph](https://mcauleylab.ucsd.edu/public_datasets/gdrive/goodreads/UCSD%20Book%20Graph.html)
+- **Amazon Reviews’23.** La catégorie Books propose des avis, des notes, des horodatages et des métadonnées. Examiner les restrictions de redistribution avant acquisition. [Description et schéma](https://amazon-reviews-2023.github.io/index.html)
+- **Sources sociales et corpus original.** Collecte en attente d’autorisation ou de validation du protocole. Les sources étudiées ne fournissent pas, à elles seules, les mesures autodéclarées de l’âge, du canal et de la confiance exigées pour le protocole.

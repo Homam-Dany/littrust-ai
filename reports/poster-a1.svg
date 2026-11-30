@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="594mm" height="841mm" viewBox="0 0 594 841" role="img" aria-labelledby="titre contenu">
+  <title id="titre">LitTrust AI · Poster scientifique intermédiaire</title>
+  <desc id="contenu">Question, hypothèses, protocole, architecture et état du premier incrément de LitTrust AI.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; }
+    .sub { fill: #135b51; font-weight: 700; font-size: 9.2px; }
+    .body { fill: #1d3045; font-size: 6.8px; }
+    .step { fill: #e9fcf6; font-weight: 650; font-size: 6.5px; text-anchor: middle; }
+  </style>
+  <rect width="594" height="841" fill="#f8fbfa"/>
+  <rect width="594" height="194" fill="#111f33"/>
+  <path d="M26 29 H44" stroke="#81d9c4" stroke-width="1.5"/>
+  <text x="50" y="31" font-size="7.6" fill="#a2edda">MASTER IDIA · FACULTÉ DES SCIENCES ET TECHNIQUES DE TANGER</text>
+  <text x="25" y="94" font-size="54" font-weight="720" fill="#f2fcfa">LitTrust <tspan fill="#98e7d5">AI</tspan></text>
+  <text x="27" y="123" font-size="13.5" fill="#f2fcfa">Observatoire intelligent de la recommandation littéraire</text>
+  <text x="27" y="148" font-size="8.3" fill="#c9dbe8">Homam Dany · Houssam El Hajioui · Encadrement par Pr. Sanae Dahman</text>
+  <text x="27" y="168" font-size="7.4" fill="#96cfc7">2026–2027 · Rapport d’étape</text>
+
+  <text class="sub" x="26" y="216">Pipeline bibliographique exécuté</text>
+  <g transform="translate(26 229)">
+    <rect width="125" height="28" rx="4" fill="#135b51"/>
+    <rect x="139" width="125" height="28" rx="4" fill="#135b51"/>
+    <rect x="278" width="125" height="28" rx="4" fill="#135b51"/>
+    <rect x="417" width="125" height="28" rx="4" fill="#135b51"/>
+    <path d="M128 14h8m-3-3 3 3-3 3M267 14h8m-3-3 3 3-3 3M406 14h8m-3-3 3 3-3 3" fill="none" stroke="#197261" stroke-width="1"/>
+    <text class="step" x="62.5" y="17">Importer le CSV</text>
+    <text class="step" x="201.5" y="17">Valider et dédupliquer</text>
+    <text class="step" x="340.5" y="17">Persister et tracer</text>
+    <text class="step" x="479.5" y="17">Consulter le catalogue</text>
+  </g>
+
+  <g transform="translate(26 280)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Contexte et problématique</text>
+    <text class="body" y="32"><tspan x="0" dy="0">Les jeunes adultes découvrent des livres grâce à leurs</tspan><tspan x="0" dy="10.5">proches, aux médiateurs et aux plateformes numériques.</tspan><tspan x="0" dy="10.5">Quels canaux mobilisent-ils et sur quoi fondent-ils leur</tspan><tspan x="0" dy="10.5">confiance lorsqu’ils suivent une recommandation ?</tspan></text>
+  </g>
+  <g transform="translate(26 377)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Hypothèses</text>
+    <text class="body" y="32"><tspan x="0" dy="0">L’affinité et l’expertise perçues sont associées à la</tspan><tspan x="0" dy="10.5">confiance déclarée. Étudier séparément l’authenticité</tspan><tspan x="0" dy="10.5">et la popularité. Tester l’apport d’un signal de confiance</tspan><tspan x="0" dy="10.5">à la pertinence et à la diversité du classement.</tspan></text>
+  </g>
+  <g transform="translate(26 474)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Collecte et annotation</text>
+    <text class="body" y="32"><tspan x="0" dy="0">Population proposée · volontaires de 18 à 25 ans.</tspan><tspan x="0" dy="10.5">Consentement et droits de réutilisation à valider.</tspan><tspan x="0" dy="10.5">Mesurer le canal et chaque dimension séparément.</tspan><tspan x="0" dy="10.5">Annoter un lot pilote en double et arbitrer les écarts.</tspan></text>
+  </g>
+  <g transform="translate(26 571)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Confiance et modèles NLP proposés</text>
+    <text class="body" y="32"><tspan x="0" dy="0">Comparer une baseline TF–IDF et CamemBERT pour</tspan><tspan x="0" dy="10.5">les canaux. Estimer la confiance déclarée sur une</tspan><tspan x="0" dy="10.5">échelle ordinale, avec analyse d’erreurs et calibration.</tspan><tspan x="0" dy="10.5">L’interprétation dépend du contexte et des données.</tspan></text>
+  </g>
+  <g transform="translate(26 668)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Évaluation prévue</text>
+    <text class="body" y="32"><tspan x="0" dy="0">Grouper les partitions par participant et ajouter une</tspan><tspan x="0" dy="10.5">coupure temporelle pour la recommandation.</tspan><tspan x="0" dy="10.5">Mesurer F1 macro, MAE, NDCG et diversité, avec</tspan><tspan x="0" dy="10.5">incertitude et analyses par sous-groupe admissible.</tspan></text>
+  </g>
+  <g transform="translate(307 280)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Architecture</text>
+    <text class="body" y="32"><tspan x="0" dy="0">Angular en interface. FastAPI et OpenAPI pour les</tspan><tspan x="0" dy="10.5">contrats. SQLAlchemy, Alembic et PostgreSQL pour</tspan><tspan x="0" dy="10.5">le stockage. Nginx et Docker pour l’exécution locale.</tspan><tspan x="0" dy="10.5">Rapports d’import accessibles à leur propriétaire.</tspan></text>
+  </g>
+  <g transform="translate(307 377)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Recommandation et observatoire</text>
+    <text class="body" y="32"><tspan x="0" dy="0">Le premier classement relie les genres déclarés</tspan><tspan x="0" dy="10.5">aux genres du catalogue et justifie l’appariement.</tspan><tspan x="0" dy="10.5">Le système hybride ajoutera l’historique et la confiance.</tspan><tspan x="0" dy="10.5">L’observatoire scientifique suivra après la collecte.</tspan></text>
+  </g>
+  <g transform="translate(307 474)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Ce que montre la démonstration</text>
+    <text class="body" y="32"><tspan x="0" dy="0">Sept notices attribuées à Project Gutenberg.</tspan><tspan x="0" dy="10.5">Deux langues et cinq genres éditoriaux.</tspan><tspan x="0" dy="10.5">Chaque notice publiée conserve sa provenance.</tspan><tspan x="0" dy="10.5">Le tableau de bord compte les fiches présentes.</tspan></text>
+  </g>
+  <g transform="translate(307 571)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Limites et perspectives</text>
+    <text class="body" y="32"><tspan x="0" dy="0">Le catalogue répond à un besoin de démonstration.</tspan><tspan x="0" dy="10.5">La collecte, la modélisation et le benchmark restent</tspan><tspan x="0" dy="10.5">à réaliser. Les hypothèses de confiance exigent</tspan><tspan x="0" dy="10.5">des données distinctes et un protocole validé.</tspan></text>
+  </g>
+  <g transform="translate(307 668)">
+    <path d="M0 0 H256" stroke="#cbdad9" stroke-width="0.7"/>
+    <text class="sub" y="16">Conclusion</text>
+    <text class="body" y="32"><tspan x="0" dy="0">Le flux bibliographique est reproductible et traçable.</tspan><tspan x="0" dy="10.5">Le prochain jalon scientifique est un pilote de collecte</tspan><tspan x="0" dy="10.5">et d’annotation validé avec l’équipe de recherche.</tspan></text>
+  </g>
+
+  <rect y="776" width="594" height="65" fill="#111f33"/>
+  <text x="26" y="801" font-size="8" fill="#b1eedd" font-weight="650">Mode démonstration · données illustratives</text>
+  <text x="26" y="820" font-size="7" fill="#e2edf5">Sources, dictionnaire, protocole et commandes disponibles dans le dépôt LitTrust AI.</text>
+</svg>

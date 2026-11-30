@@ -1,0 +1,50 @@
+<a class="skip" href="#contenu">Aller au contenu</a>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/">
+      <span class="logo"><lt-icon name="mark" /></span>
+      <span>LitTrust<span class="brand-ai"> AI</span><small>Observatoire littéraire</small></span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}"><lt-icon name="home" />Accueil</a>
+      <a routerLink="/catalogue" routerLinkActive="active" ariaCurrentWhenActive="page"><lt-icon name="books" />Catalogue</a>
+      <a routerLink="/lecteur" routerLinkActive="active" ariaCurrentWhenActive="page"><lt-icon name="user" />Espace lecteur</a>
+      @if (api.user()?.role === 'admin') {
+        <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page"><lt-icon name="shield" />Administration</a>
+      }
+      @if (api.user()?.role === 'researcher') {
+        <a routerLink="/recherche" routerLinkActive="active" ariaCurrentWhenActive="page"><lt-icon name="chart" />Imports</a>
+      }
+      <a routerLink="/projet" routerLinkActive="active" ariaCurrentWhenActive="page"><lt-icon name="info" />Le projet</a>
+    </nav>
+    <div class="affiliation"><strong>Master IDIA</strong><br>FST Tanger · 2026–2027</div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <form class="global-search" role="search" (ngSubmit)="searchCatalog()">
+        <label class="sr-only" for="global-search">Rechercher un livre ou un auteur</label>
+        <input id="global-search" name="globalSearch" maxlength="200" type="search" [(ngModel)]="search" placeholder="Un livre, un auteur…">
+        <button type="submit" aria-label="Rechercher"><lt-icon name="search" /></button>
+      </form>
+      <div class="account-actions">
+        <button class="icon-button" type="button" [attr.aria-label]="dark() ? 'Activer le thème clair' : 'Activer le thème sombre'" (click)="toggleTheme()">
+          <lt-icon [name]="dark() ? 'sun' : 'moon'" />
+        </button>
+        @if (api.user()) {
+          <button class="button secondary" type="button" (click)="logout()" [disabled]="signingOut()">Déconnexion</button>
+        } @else {
+          <a class="button primary" routerLink="/connexion">Connexion</a>
+          <a class="button secondary" routerLink="/inscription">Créer un compte</a>
+        }
+      </div>
+    </header>
+    <main id="contenu" tabindex="-1" class="content">
+      @if (authError()) { <p class="notice error" role="alert">{{ authError() }}</p> }
+      @if (api.overview()?.mode === 'demo') {
+        <p class="mode-banner"><lt-icon name="info" />Mode démonstration — données illustratives, non représentatives de résultats scientifiques.</p>
+      }
+      <router-outlet />
+    </main>
+    <footer class="footer"><a routerLink="/projet" fragment="confidentialite">Confidentialité</a><span>LitTrust AI · Master IDIA</span></footer>
+  </div>
+</div>

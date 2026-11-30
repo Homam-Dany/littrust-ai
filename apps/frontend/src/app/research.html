@@ -1,0 +1,66 @@
+<div class="page-intro">
+  <h1>Imports bibliographiques</h1>
+  <p>Vérifiez un fichier de métadonnées avant de l’ajouter au catalogue.</p>
+</div>
+@if (api.sessionLoading()) { <p role="status">Vérification de la session…</p> }
+@else if (api.user()?.role === 'researcher') {
+  <div class="research-grid">
+    <section class="panel">
+      <h2>Importer un CSV</h2>
+      <p class="field-help">UTF-8, virgule, 512 Kio et 1 000 lignes maximum. Colonnes attendues <code>title, author, genre, language, year, description, url</code>.</p>
+      <form class="form-stack" (ngSubmit)="submit()">
+        <label>Fichier CSV<input type="file" name="csv" accept=".csv,text/csv" required (change)="chooseFile($event)"></label>
+        <label>Source<input name="source" [(ngModel)]="source" maxlength="120" required></label>
+        <label>Licence ou statut des droits<input name="license" [(ngModel)]="license" maxlength="160" required></label>
+        <label class="consent"><input type="checkbox" name="confirmed" [(ngModel)]="confirmed" required>
+          <span>J’ai vérifié les droits et je confirme la publication de ces métadonnées dans le catalogue de cette instance.</span></label>
+        @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+        <button class="button primary" type="submit" [disabled]="busy() || !confirmed || !file || !source.trim() || !license.trim()">{{ busy() ? 'Validation du fichier…' : 'Valider et publier' }}</button>
+      </form>
+    </section>
+
+    <section class="panel quality" aria-labelledby="report-heading">
+      <h2 id="report-heading">Rapport de qualité</h2>
+      @if (report(); as item) {
+        <p class="notice" [class.error]="item.quality.status === 'rejected'" aria-live="polite">
+          {{ item.quality.status === 'published' ? 'Import validé' : 'Import rejeté · aucun nouveau livre publié' }}
+        </p>
+        <dl class="metadata">
+          <dt>Source</dt><dd>{{ item.source }}</dd>
+          <dt>Lignes examinées</dt><dd>{{ item.quality.rows }}</dd>
+          <dt>Livres ajoutés</dt><dd>{{ item.quality.imported }}</dd>
+          <dt>Doublons repérés</dt><dd>{{ item.quality.duplicates }}</dd>
+          <dt>Erreurs</dt><dd>{{ item.quality.invalid }}</dd>
+          <dt>SHA-256</dt><dd><code class="digest">{{ item.sha256 }}</code></dd>
+        </dl>
+        @if (item.quality.issues.length) {
+          <ul class="issues">
+            @for (issue of item.quality.issues; track $index) {
+              <li>{{ issue.line > 0 ? 'Ligne ' + issue.line + ' · ' : '' }}{{ issue.message }}</li>
+            }
+          </ul>
+        }
+      } @else {
+        <p class="field-help">Importez un fichier ou ouvrez un rapport dans l’historique.</p>
+        <p class="field-help">Seuls les fichiers dont toutes les lignes sont valides ajoutent des livres. Les doublons sont ignorés.</p>
+      }
+    </section>
+  </div>
+  <section class="section panel">
+    <h2>Historique de mes imports</h2>
+    @if (historyError()) { <p class="notice error" role="alert">{{ historyError() }}</p> }
+    @else if (history().length) {
+      <ul class="history">
+        @for (item of history(); track item.id) {
+          <li>
+            <div><strong>{{ item.source }}</strong><small>{{ item.created_at * 1000 | date:'dd/MM/yyyy HH:mm' }} · {{ item.quality.status === 'published' ? 'Validé' : 'Rejeté' }}</small></div>
+            <button class="button secondary" type="button" (click)="report.set(item)" [attr.aria-pressed]="report()?.id === item.id">Ouvrir le rapport</button>
+          </li>
+        }
+      </ul>
+    } @else { <p class="field-help">Aucun import enregistré.</p> }
+  </section>
+} @else {
+  <p class="notice">L’import est réservé aux comptes chercheurs.</p>
+  @if (!api.user()) { <a class="button primary" routerLink="/connexion">Connexion</a> }
+}

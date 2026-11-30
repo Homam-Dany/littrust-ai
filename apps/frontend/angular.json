@@ -1,0 +1,37 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "projects": {
+    "littrust": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "styles": ["src/styles.scss"],
+            "assets": [{"glob": "**/*", "input": "public"}],
+            "outputPath": "dist/littrust",
+            "optimization": {
+              "scripts": true,
+              "styles": {"minify": true, "inlineCritical": false},
+              "fonts": false
+            }
+          },
+          "configurations": {
+            "development": {"optimization": false, "sourceMap": true}
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {"buildTarget": "littrust:build:development"}
+        }
+      }
+    }
+  },
+  "cli": {"analytics": false}
+}

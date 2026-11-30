@@ -25,17 +25,28 @@
     @case ('protocole') {
       <section class="panel">
         <h2>Protocole de l’étude</h2>
+        @if (study.protocol) {
+          <p class="notice">Ce protocole a été figé avec le formulaire v{{ study.protocol.questionnaire.version }}.</p>
+        }
         <form class="form-stack lab-form" #protocol="ngForm" (ngSubmit)="protocol.valid && saveProtocol(study)">
+          <fieldset class="lab-protocol-fields" [disabled]="!!study.protocol">
           <label>Titre<input name="title" required maxlength="180" [(ngModel)]="protocolDraft.title"></label>
           <label>Problématique<textarea name="question" required rows="3" maxlength="3000" [(ngModel)]="protocolDraft.question"></textarea></label>
           <label>Hypothèses<textarea name="hypotheses" rows="3" maxlength="3000" [(ngModel)]="protocolDraft.hypotheses"></textarea></label>
           <label>Population cible<input name="population" required maxlength="180" [(ngModel)]="protocolDraft.population"></label>
+          <label>Plan d’analyse<textarea name="analysis-plan" rows="4" maxlength="3000" [(ngModel)]="protocolDraft.analysis_plan"></textarea></label>
           <div class="lab-dates">
             <label>Début de période<input type="date" name="period_start" [(ngModel)]="protocolDraft.period_start"></label>
             <label>Fin de période<input type="date" name="period_end" [(ngModel)]="protocolDraft.period_end"></label>
           </div>
-          <button class="button primary" type="submit" [disabled]="busy() || protocol.invalid">Enregistrer le protocole</button>
+                    </fieldset>
+          @if (!study.protocol) {
+            <button class="button primary" type="submit" [disabled]="busy() || protocol.invalid">Enregistrer le protocole</button>
+          }
         </form>
+        <button class="button secondary lab-form" type="button" (click)="selectSection(study.protocol ? 'collecte' : 'questionnaire', study)">
+          {{ study.protocol ? 'Voir la collecte' : 'Préparer le questionnaire' }}
+        </button>
       </section>
     }
     @case ('corpus') {
@@ -110,10 +121,21 @@
       <div class="research-grid">
         <section class="panel">
           <h2>Préparer un questionnaire</h2>
-          <p class="field-help">Adaptez l’instrument pilote et enregistrez une version pour chaque protocole approuvé. Recueillez les réponses avec un outil autorisé par l’établissement, puis importez-les dans Corpus.</p>
+          <p class="field-help">Choisissez le formulaire en ligne pour collecter les réponses dans LitTrust AI. Le guide de questions sert aux entretiens et collectes externes.</p>
           <form class="form-stack lab-form" #instrument="ngForm" (ngSubmit)="instrument.valid && saveQuestionnaire(study)">
             <label>Titre du questionnaire<input name="instrument-title" required maxlength="180" [(ngModel)]="questionnaireTitle"></label>
-            <label>Questions et consignes<textarea name="questions" required maxlength="6000" rows="15" [(ngModel)]="questions"></textarea></label>
+            <label>Type de questionnaire
+              <select name="questionnaire-format" [(ngModel)]="questionnaireFormat">
+                <option value="manual">Guide de questions</option>
+                <option value="discovery-v1">Formulaire en ligne</option>
+              </select>
+            </label>
+            @if (questionnaireFormat === 'manual') {
+              <label>Questions et consignes<textarea name="questions" required maxlength="6000" rows="12" [(ngModel)]="questions"></textarea></label>
+            } @else {
+              <label>Notice et consignes de participation<textarea name="notice" required maxlength="6000" rows="6" [(ngModel)]="surveyIntro"></textarea></label>
+              <p class="field-help">Le formulaire demande les sources de découverte, les canaux consultés, la confiance et un commentaire. En mode recherche, ajoutez les modalités de participation et de retrait à la notice.</p>
+            }
             <button class="button primary" type="submit" [disabled]="busy() || instrument.invalid">Enregistrer une version</button>
           </form>
         </section>
@@ -121,14 +143,23 @@
           <h2>Versions enregistrées</h2>
           @for (version of study.questionnaires; track version.version) {
             <details class="lab-details"><summary>Version {{ version.version }} · {{ version.title }}</summary>
+              <p class="field-help">{{ version.format === 'discovery-v1' ? 'Formulaire en ligne' : 'Guide de questions' }}</p>
               <p class="lab-text">{{ version.questions }}</p>
-              <button type="button" class="button secondary" (click)="questionnaireTitle = version.title; questions = version.questions">Utiliser comme brouillon</button>
+              <button type="button" class="button secondary" (click)="useQuestionnaire(version)">Utiliser comme brouillon</button>
             </details>
           } @empty {
             <p class="field-help">Aucune version enregistrée.</p>
           }
         </section>
       </div>
+    }
+    @case ('collecte') {
+      @if (api.overview(); as overview) {
+        <lt-lab-collection [study]="study" [mode]="overview.mode" (frozen)="setStudy($event)" />
+      }
+    }
+    @case ('equipe') {
+      <lt-lab-team [studyId]="study.id" (review)="reviewObservation(study, $event)" />
     }
     @case ('annotation') {
       <section class="panel">
@@ -187,14 +218,21 @@
         <h2>Exporter les résultats</h2>
         <p class="field-help">Les exports reprennent le filtre et l’origine sélectionnés. Avant diffusion, vérifiez les droits, les petits effectifs et les risques de réidentification.</p>
         <div class="lab-actions">
+          <button class="button primary" type="button" (click)="export(study, 'pdf')" [disabled]="busy()">Télécharger le rapport PDF</button>
+          <button class="button secondary" type="button" (click)="export(study, 'zip')" [disabled]="busy()">Télécharger le dossier ZIP</button>
           <button class="button secondary" type="button" (click)="export(study, 'csv')" [disabled]="busy()">Télécharger le tableau CSV</button>
           <button class="button secondary" type="button" (click)="export(study, 'json')" [disabled]="busy()">Télécharger le rapport JSON</button>
         </div>
         <label class="consent lab-form"><input type="checkbox" [(ngModel)]="privateExport">Je confirme l’export privé du texte, des données déclarées et des annotations.</label>
-        <button class="button secondary" type="button" (click)="export(study, 'json', true)" [disabled]="busy() || !privateExport">Exporter les observations annotées</button>
+        <div class="lab-actions lab-form">
+          <button class="button secondary" type="button" (click)="export(study, 'json', true)" [disabled]="busy() || !privateExport">Exporter les observations annotées</button>
+          <button class="button secondary" type="button" (click)="export(study, 'zip', true)" [disabled]="busy() || !privateExport">Télécharger le dossier ZIP privé</button>
+        </div>
       </section>
     }
   }
+} @else if (shared(); as assignment) {
+  <lt-lab-shared [study]="assignment" (closed)="shared.set(null)" />
 } @else {
   <div class="research-grid">
     <section class="panel">
@@ -209,15 +247,25 @@
         </ul>
       } @else if (busy()) { <p role="status">Chargement des études…</p> }
       @else { <button class="button secondary" type="button" (click)="refreshList()">Réessayer</button> }
+      <h3 class="lab-form">Études partagées</h3>
+      <ul class="history" aria-label="Études partagées">
+        @for (study of sharedStudies(); track study.id) {
+          <li><strong>{{ study.title }}</strong>
+            <button class="button secondary" type="button" (click)="shared.set(study)" [attr.aria-label]="'Annoter ' + study.title">Annoter</button>
+          </li>
+        } @empty { <li>Aucune invitation à annoter.</li> }
+      </ul>
       <a class="text-link lab-form" routerLink="/recherche">Imports du catalogue public <lt-icon name="arrow" /></a>
     </section>
     <section class="panel">
       <h2>Nouvelle étude</h2>
+      <button class="button secondary" type="button" (click)="useTemplate()">Utiliser le modèle Découverte littéraire et confiance</button>
       <form class="form-stack lab-form" #studyForm="ngForm" (ngSubmit)="studyForm.valid && create()">
         <label>Titre de l’étude<input name="study-title" required maxlength="180" [(ngModel)]="createDraft.title"></label>
         <label>Problématique<textarea name="study-question" required rows="3" maxlength="3000" [(ngModel)]="createDraft.question"></textarea></label>
         <label>Hypothèses<textarea name="study-hypotheses" rows="3" maxlength="3000" [(ngModel)]="createDraft.hypotheses"></textarea></label>
         <label>Population cible<input name="study-population" required maxlength="180" [(ngModel)]="createDraft.population"></label>
+        <label>Plan d’analyse<textarea name="study-analysis-plan" rows="4" maxlength="3000" [(ngModel)]="createDraft.analysis_plan"></textarea></label>
         <div class="lab-dates">
           <label>Début de période<input type="date" name="start" [(ngModel)]="createDraft.period_start"></label>
           <label>Fin de période<input type="date" name="end" [(ngModel)]="createDraft.period_end"></label>

@@ -15,6 +15,7 @@ from .lab_ingestion import FIELDS, ingest, json_hash
 from .lab_metrics import agreement, cohort_match, summarize
 from .lab_models import CorpusBatch, Observation, Review, Study
 from .lab_nlp import VERSION, analyze
+from .lab_report import report_archive, report_pdf
 from .lab_schemas import (
     AnnotationInput,
     ExportRequest,
@@ -38,6 +39,8 @@ def study_view(study: Study) -> dict:
         "title": study.title,
         "question": study.question,
         "hypotheses": study.hypotheses,
+        "analysis_plan": study.analysis_plan,
+        "protocol": study.protocol,
         "population": study.population,
         "period_start": study.period_start,
         "period_end": study.period_end,
@@ -144,6 +147,8 @@ def get_study(study: OwnedStudy) -> dict:
 @router.put("/studies/{study_id}")
 def update_study(data: StudyInput, study: OwnedStudy, db: DB) -> dict:
     lock_study(study, db)
+    if study.protocol is not None:
+        raise HTTPException(409, "Ce protocole est figé.")
     for field, value in data.model_dump(mode="json").items():
         setattr(study, field, value)
     db.commit()
@@ -303,6 +308,11 @@ def item_for(study: Study, observation_id: str, db: DB) -> Observation:
     return row
 
 
+@router.get("/studies/{study_id}/observations/{observation_id}")
+def observation(study: OwnedStudy, observation_id: str, db: DB) -> dict:
+    return observation_view(item_for(study, observation_id, db))
+
+
 @router.get("/studies/{study_id}/observations/{observation_id}/revisions")
 def revisions(study: OwnedStudy, observation_id: str, db: DB) -> list[dict]:
     row = item_for(study, observation_id, db)
@@ -318,18 +328,22 @@ def revisions(study: OwnedStudy, observation_id: str, db: DB) -> list[dict]:
     ]
 
 
+def checked_annotation(row: Observation, data: AnnotationInput) -> dict:
+    quotes = [label.quote for label in [*data.sources, *data.factors]] + [data.trust_quote]
+    if any(quote and (not quote.strip() or quote not in row.text) for quote in quotes):
+        raise HTTPException(
+            422, "Chaque extrait renseigné doit figurer mot pour mot dans le texte."
+        )
+    return data.model_dump(exclude={"expected_revision"})
+
+
 @router.put("/studies/{study_id}/observations/{observation_id}/annotation")
 def annotate(study: OwnedStudy, observation_id: str, data: AnnotationInput, db: DB) -> dict:
     lock_study(study, db)
     row = item_for(study, observation_id, db)
     if row.annotation_revision != data.expected_revision:
         raise HTTPException(409, "Annotation modifiée. Rechargez l’observation.")
-    quotes = [label.quote for label in [*data.sources, *data.factors]] + [data.trust_quote]
-    if any(quote and (not quote.strip() or quote not in row.text) for quote in quotes):
-        raise HTTPException(
-            422, "Chaque extrait renseigné doit figurer mot pour mot dans le texte."
-        )
-    row.annotation = data.model_dump(exclude={"expected_revision"})
+    row.annotation = checked_annotation(row, data)
     row.annotation_revision += 1
     db.add(
         Review(
@@ -369,11 +383,47 @@ def export_counts(result: dict):
     for source, factors in result["source_factors"].items():
         for factor, count in factors.items():
             yield "source_factor", f"{source}/{factor}", count
+    for route in result["trajectories"]:
+        yield "declared_path", "/".join(route["steps"]), route["count"]
     distributions = {"declared_trust": result["declared_trust"], **result["declared_factors"]}
     for code, distribution in distributions.items():
         for level, count in enumerate(distribution["counts"], 1):
             yield "declared", f"{code}/{level}", count
         yield "declared", f"{code}/missing", distribution["missing"]
+
+
+def aggregate_csv(result: dict, versions: list[dict], mode: str) -> str:
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(
+        [
+            "mode",
+            "layer",
+            "cohort",
+            "batch_numbers",
+            "included_n",
+            "labeled_n",
+            "family",
+            "code",
+            "count",
+        ]
+    )
+    version_label = ",".join(str(batch["number"]) for batch in versions)
+    for family, code, count in export_counts(result):
+        writer.writerow(
+            [
+                mode,
+                result["layer"],
+                result["cohort"],
+                version_label,
+                result["included_n"],
+                result["labeled_n"],
+                family,
+                code,
+                count,
+            ]
+        )
+    return buffer.getvalue()
 
 
 @router.post("/studies/{study_id}/export")
@@ -384,57 +434,30 @@ def export(
     options: ExportRequest,
     layer: LAYER = "human",
     cohort: COHORT = "all",
-    format: Literal["json", "csv"] = "json",
+    format: Literal["json", "csv", "pdf", "zip"] = "json",
 ) -> Response:
-    if options.include_observations and (not options.confirm_private or format == "csv"):
+    if options.include_observations and (
+        not options.confirm_private or format not in {"json", "zip"}
+    ):
         raise HTTPException(
-            422, "L’export des observations exige une confirmation et le format JSON."
+            422, "L’export des observations exige une confirmation et un format JSON ou ZIP."
         )
+    # Use the same lock as corpus writes so the counts and batch fingerprints agree.
+    db.refresh(study, with_for_update=True)
+    mode = request.app.state.settings.mode
     rows = rows_for(study, db)
     result = summarize(rows, layer, cohort)
     selected = [row for row in rows if cohort_match(row.declared["age_band"], cohort)]
     versions = batch_versions(selected, db)
     if format == "csv":
-        buffer = io.StringIO(newline="")
-        writer = csv.writer(buffer)
-        writer.writerow(
-            [
-                "mode",
-                "layer",
-                "cohort",
-                "batch_numbers",
-                "included_n",
-                "labeled_n",
-                "family",
-                "code",
-                "count",
-            ]
-        )
-        version_label = ",".join(str(batch["number"]) for batch in versions)
-        for family, code, count in export_counts(result):
-            writer.writerow(
-                [
-                    request.app.state.settings.mode,
-                    layer,
-                    cohort,
-                    version_label,
-                    result["included_n"],
-                    result["labeled_n"],
-                    family,
-                    code,
-                    count,
-                ]
-            )
         return Response(
-            buffer.getvalue(),
+            aggregate_csv(result, versions, mode),
             media_type="text/csv",
-            headers={
-                "Content-Disposition": 'attachment; filename="littrust-aggregats.csv"',
-            },
+            headers={"Content-Disposition": 'attachment; filename="littrust-aggregats.csv"'},
         )
     document = {
         "format": "littrust-study-1",
-        "mode": request.app.state.settings.mode,
+        "mode": mode,
         "created_at": now(),
         "study_id": study.id,
         "analysis": study.last_analysis,
@@ -442,6 +465,42 @@ def export(
         "summary": result,
         "agreement": agreement(selected),
     }
+    if format in {"pdf", "zip"}:
+        selected_batch_ids = {row.batch_id for row in selected}
+        questionnaire_numbers = sorted(
+            set(
+                db.scalars(
+                    select(CorpusBatch.questionnaire_version).where(
+                        CorpusBatch.id.in_(selected_batch_ids),
+                        CorpusBatch.questionnaire_version.is_not(None),
+                    )
+                )
+            )
+        )
+        document["protocol"] = study.protocol
+        document["questionnaires"] = [
+            instrument
+            for instrument in study.questionnaires
+            if instrument["version"] in questionnaire_numbers
+        ]
+        pdf = report_pdf(study.title, study.question, document, questionnaire_numbers)
+        if format == "pdf":
+            return Response(
+                pdf,
+                media_type="application/pdf",
+                headers={"Content-Disposition": 'attachment; filename="littrust-rapport.pdf"'},
+            )
+        payload = report_archive(
+            pdf,
+            aggregate_csv(result, versions, mode),
+            document,
+            [observation_view(row) for row in selected] if options.include_observations else None,
+        )
+        return Response(
+            payload,
+            media_type="application/zip",
+            headers={"Content-Disposition": 'attachment; filename="littrust-dossier.zip"'},
+        )
     if options.include_observations:
         document["study"] = study_view(study)
         document["provenance"] = batches_for(study, db)

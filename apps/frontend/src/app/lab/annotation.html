@@ -6,8 +6,16 @@
       <dt>Langue déclarée</dt><dd>{{ item.declared.language === 'unknown' ? 'Inconnue' : item.declared.language }}</dd>
       <dt>Plateforme de publication</dt><dd>{{ item.declared.publication_platform || 'Non renseignée' }}</dd>
       <dt>Source déclarée</dt><dd>{{ sourceNames[item.declared.reported_source || 'unknown'] }}</dd>
-      <dt>Âge déclaré</dt><dd>{{ item.declared.age_band === 'unknown' ? 'Inconnu' : item.declared.age_band }}</dd>
-      <dt>Confiance déclarée</dt><dd>{{ item.declared.declared_trust === null ? 'Non renseignée' : item.declared.declared_trust + '/5' }}</dd>
+      @if (item.declared.consulted_sources?.length) {
+        <dt>Canaux consultés ensuite</dt>
+        <dd><ol class="lab-path">@for (source of item.declared.consulted_sources; track $index) {
+          <li>{{ sourceNames[source] }}</li>
+        }</ol></dd>
+      }
+      @if (!independent()) {
+        <dt>Âge déclaré</dt><dd>{{ item.declared.age_band === 'unknown' ? 'Inconnu' : item.declared.age_band }}</dd>
+        <dt>Confiance déclarée</dt><dd>{{ item.declared.declared_trust === null ? 'Non renseignée' : item.declared.declared_trust + '/5' }}</dd>
+      }
       @if (item.declared.book_title) { <dt>Livre déclaré</dt><dd>{{ item.declared.book_title }}</dd> }
     </dl>
     <blockquote class="lab-quote lab-text">{{ item.text }}</blockquote>
@@ -20,25 +28,25 @@
           <p class="field-help">Méthode exploratoire, à vérifier sur le texte. Les extraits signalent des indices.</p>
           <h3>Sources repérées</h3>
           <ul>@for (source of analysis.sources; track source.code) {
-            <li><strong>{{ sourceNames[source.code] }}</strong> · « {{ source.text }} »</li>
+            <li><strong>{{ sourceNames[source.code] }}</strong> · <mark class="lab-evidence">« {{ source.text }} »</mark></li>
           } @empty { <li>Source indéterminée.</li> }</ul>
           <h3>Facteurs et polarité</h3>
           <ul>@for (factor of analysis.factors; track factor.code) {
             <li><strong>{{ factorNames[factor.code] }}</strong> · {{ directions[factor.polarity] }}
-              @for (quote of factor.evidence; track quote.start) { <span class="lab-evidence">« {{ quote.text }} »</span> }
+              @for (quote of factor.evidence; track quote.start) { <mark class="lab-evidence">« {{ quote.text }} »</mark> }
             </li>
           } @empty { <li>Aucun extrait repéré.</li> }</ul>
           <dl class="metadata">
             <dt>Confiance exprimée</dt><dd>{{ directions[analysis.expressed_trust] }}
-              @for (quote of analysis.trust_evidence; track quote.start) { <span class="lab-evidence">« {{ quote.text }} »</span> }
+              @for (quote of analysis.trust_evidence; track quote.start) { <mark class="lab-evidence">« {{ quote.text }} »</mark> }
             </dd>
             <dt>Sentiment envers le livre</dt><dd>{{ directions[analysis.book_sentiment] }}
-              @for (quote of analysis.book_evidence; track quote.start) { <span class="lab-evidence">« {{ quote.text }} »</span> }
+              @for (quote of analysis.book_evidence; track quote.start) { <mark class="lab-evidence">« {{ quote.text }} »</mark> }
             </dd>
           </dl>
         }
       </details>
-    } @else {
+    } @else if (!independent()) {
       <p class="field-help">Lancez l’analyse pour obtenir des indices lexicaux.</p>
     }
     @if (revisions().length) {
@@ -62,8 +70,15 @@
   <article class="panel">
     <h2>Annotation humaine</h2>
     <p class="field-help">Les extraits doivent être copiés mot pour mot. Une source ou un facteur sans preuve peut rester indéterminé.</p>
+    @if (!independent() && item.analysis?.status === 'heuristic_unvalidated') {
+      <button class="button secondary" type="button" (click)="applySuggestions()" [disabled]="busy()">Préremplir avec les indices lexicaux</button>
+    }
+    @if (independent() && item.annotation_revision) {
+      <p class="notice">Votre annotation indépendante a été remise.</p>
+    }
     @if (draft; as data) {
-      <form class="form-stack lab-form" (ngSubmit)="saved.emit(data)">
+      <form class="form-stack lab-form" (ngSubmit)="(!independent() || !item.annotation_revision) && saved.emit(data)">
+        <fieldset class="lab-protocol-fields" [disabled]="independent() && !!item.annotation_revision">
         <fieldset>
           <legend>Sources de découverte</legend>
           @for (entry of sources; track entry[0]) {
@@ -99,7 +114,12 @@
           <option value="undetermined">Indéterminé</option><option value="positive">Positif</option><option value="negative">Négatif</option><option value="mixed">Mixte</option>
         </select></label>
         <label>Note d’annotation<textarea name="note" rows="3" maxlength="600" [(ngModel)]="data.note"></textarea></label>
-        <button class="button primary" type="submit" [disabled]="busy()">Enregistrer l’annotation</button>
+        </fieldset>
+        @if (!independent() || !item.annotation_revision) {
+          <button class="button primary" type="submit" [disabled]="busy()">
+            {{ independent() ? 'Remettre l’annotation indépendante' : 'Enregistrer l’annotation' }}
+          </button>
+        }
       </form>
     }
   </article>

@@ -63,6 +63,11 @@ def summarize(observations: list[Observation], layer: str, cohort: str) -> dict:
         factor_counts.update(factors)
         expressed[labels["expressed_trust"]] += 1
         source_factors.update((source, factor) for source in sources for factor in factors)
+    trajectories = Counter(
+        (row.declared["reported_source"] or "unknown", *row.declared["consulted_sources"])
+        for row in rows
+        if row.declared.get("consulted_sources")
+    )
     dates = [row.declared["observed_on"] for row in rows if row.declared["observed_on"]]
     return {
         "layer": layer,
@@ -74,6 +79,10 @@ def summarize(observations: list[Observation], layer: str, cohort: str) -> dict:
         "observed_from": min(dates, default=None),
         "observed_to": max(dates, default=None),
         "sources": dict(sorted(source_counts.items(), key=lambda item: (-item[1], item[0]))),
+        "trajectories": [
+            {"steps": steps, "count": count}
+            for steps, count in sorted(trajectories.items(), key=lambda item: (-item[1], item[0]))
+        ],
         "factors": {code: factor_counts[code] for code in FACTOR_RULES}
         if layer != "declared"
         else {},

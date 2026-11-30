@@ -25,11 +25,15 @@ Les écritures exigent `X-LitTrust-Request: 1`. En cas de contenu CSV invalide, 
 
 ## Laboratoire
 
-Les opérations sur les études du laboratoire exigent un compte chercheur propriétaire. En mode démo, `GET /api/v1/lab/example` est public et traite uniquement l’un des trois commentaires fictifs sélectionnables. L’exemple est calculé sans accéder à une étude.
+Les opérations de gestion exigent le compte chercheur propriétaire de l’étude. Les comptes chercheurs assignés disposent d’un accès réservé à la seconde annotation. En mode démo, `GET /api/v1/lab/example` est public et traite uniquement l’un des trois commentaires fictifs sélectionnables. L’exemple est calculé sans accéder à une étude.
 
 - `GET/POST /studies` et `GET/PUT /studies/{id}` pour les études.
 - `POST /studies/{id}/questionnaires` pour une version d’instrument.
 - `GET /template.csv` et `GET /pilot.csv` pour les fichiers d’entrée. Le pilote est réservé au mode démo.
 - `POST /studies/{id}/corpus` reçoit un corps CSV/JSON et les paramètres `kind`, `provenance`, `rights_ref`, `approved` et `questionnaire_version` selon le type. `GET /studies/{id}/batches` retrace les rapports.
 - `POST /studies/{id}/analysis`, `GET /studies/{id}/observations`, `PUT /studies/{id}/observations/{observation_id}/annotation` et `GET /studies/{id}/observations/{observation_id}/revisions` couvrent les fiches et le codage.
-- `GET /studies/{id}/summary` et `POST /studies/{id}/export` acceptent `layer` et `cohort`. Un export individuel nécessite JSON et `include_observations=true` avec `confirm_private=true`.
+- `POST /studies/{id}/protocol/freeze` reçoit `questionnaire_version`. La version doit avoir le format `discovery-v1`. Le protocole figé conserve les hypothèses, le plan d’analyse et l’empreinte du document.
+- `GET /studies/{id}/collection` renvoie l’état et les effectifs. `PUT` reçoit `action` (`open` ou `close`), plus `approval_reference` et `approved` pour l’ouverture en recherche. `POST /studies/{id}/collection/invitations` retourne le jeton au moment de sa création.
+- `GET /questionnaire` et `POST /questionnaire` attendent l’en-tête `X-LitTrust-Invitation`. Le POST prend le texte, le consentement, la source initiale, les canaux consultés et les mesures ordinales facultatives. L’en-tête `X-LitTrust-Request: 1` reste requis pour écrire. Un lien consommé, clôturé ou expiré renvoie 410.
+- `PUT /studies/{id}/reviewer` assigne un autre chercheur par e-mail et `DELETE` retire son accès. `GET /shared` liste les études assignées. `GET /shared/{id}/observations` présente les observations et la propre annotation du collègue. `PUT /shared/{id}/observations/{observation}` remet la seconde annotation. `GET /studies/{id}/comparison` compare les deux premières remises.
+- `GET /studies/{id}/summary` et `POST /studies/{id}/export` acceptent `layer` et `cohort`. Les formats sont `csv`, `json`, `pdf` et `zip`. Un export individuel nécessite JSON ou ZIP et `include_observations=true` avec `confirm_private=true`.

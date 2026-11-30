@@ -5,6 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 from secrets import token_hex, token_urlsafe
+from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -76,13 +77,113 @@ def exercise_lab(page, suffix: str) -> None:
     expect(page.get_by_role("heading", name=title)).to_be_visible()
 
 
+def exercise_workflow(owner, browser, suffix, reviewer, password) -> None:
+    owner.goto(BASE + "/laboratoire")
+    owner.get_by_role("button", name="Utiliser le modèle Découverte littéraire et confiance").click()
+    expect(owner.get_by_label("Titre de l’étude")).to_have_value("Découverte littéraire et confiance")
+    title = f"Découverte et confiance {suffix}"
+    owner.get_by_label("Titre de l’étude").fill(title)
+    owner.get_by_role("button", name="Créer l’étude", exact=True).click()
+    expect(owner.get_by_role("heading", name=title)).to_be_visible()
+    owner.get_by_role("button", name="Préparer le questionnaire").click()
+    owner.get_by_label("Type de questionnaire").select_option("discovery-v1")
+    owner.get_by_label("Titre du questionnaire").fill("Questionnaire de découverte")
+    owner.get_by_role("button", name="Enregistrer une version").click()
+    expect(owner.get_by_text("Version 1 · Questionnaire de découverte", exact=True)).to_be_visible()
+    owner.get_by_role("button", name="Collecte", exact=True).click()
+    owner.get_by_role("button", name="Prévisualiser le formulaire").click()
+    owner.get_by_role("button", name="Simuler l’envoi").click()
+    expect(owner.get_by_text("Simulation réussie. Aucune réponse enregistrée.")).to_be_visible()
+    owner.get_by_role("button", name="Fermer l’aperçu").click()
+    owner.get_by_role("button", name="Figer le protocole").click()
+    expect(owner.get_by_text("Protocole figé.", exact=True)).to_be_visible()
+    owner.get_by_role("button", name="Ouvrir la collecte").click()
+    owner.get_by_role("button", name="Créer un lien individuel").click()
+    expect(owner.get_by_label("Lien à remettre au participant")).to_be_visible()
+    invitation = owner.get_by_label("Lien à remettre au participant").input_value()
+
+    participant = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
+    participant.goto(invitation)
+    expect(participant.get_by_role("heading", level=1)).to_have_text("Questionnaire de découverte")
+    assert participant.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    participant.get_by_label("Je confirme que ma réponse est fictive.").check()
+    participant.get_by_label("Tranche d’âge").select_option("21-25")
+    participant.get_by_label("Première source de découverte").select_option("friend")
+    participant.get_by_role("combobox", name="Canal consulté ensuite").select_option("booktok")
+    comment = "Une amie m’a recommandé un roman et j’ai ensuite consulté des avis sur BookTok."
+    participant.get_by_label("Racontez votre découverte", exact=False).fill(comment)
+    participant.get_by_label("Confiance accordée à cette recommandation avant la lecture").select_option(label="4")
+    if os.getenv("LITTRUST_SCREENSHOTS") == "1":
+        participant.screenshot(path=ROOT / "test-results" / "questionnaire-mobile.png", full_page=True)
+    participant.get_by_role("button", name="Envoyer ma réponse").click()
+    expect(participant.get_by_role("heading", level=1)).to_have_text("Réponse enregistrée")
+    participant.reload()
+    expect(participant.get_by_role("alert")).to_have_text("Une réponse a déjà été enregistrée avec ce lien.")
+    participant.close()
+
+    owner.get_by_role("button", name="Actualiser le suivi").click()
+    expect(owner.get_by_text("Réponses reçues", exact=True).locator("xpath=following-sibling::dd[1]")).to_have_text("1")
+    owner.get_by_role("button", name="Clôturer la collecte").click()
+    owner.get_by_role("button", name="Confirmer la clôture").click()
+    expect(owner.get_by_role("heading", name="Collecte clôturée")).to_be_visible()
+
+    owner.get_by_role("button", name="Équipe", exact=True).click()
+    owner.get_by_label("Adresse e-mail du collègue").fill(reviewer)
+    owner.get_by_role("button", name="Donner accès à l’annotation").click()
+    expect(owner.get_by_text("Étude partagée.", exact=True)).to_be_visible()
+    owner.get_by_role("button", name="Lancer l’analyse lexicale").click()
+    expect(owner.get_by_text("Analyse lexicale terminée.")).to_be_visible()
+
+    colleague = browser.new_page()
+    colleague.goto(BASE + "/connexion")
+    colleague.get_by_label("Adresse e-mail").fill(reviewer)
+    colleague.get_by_label("Mot de passe").fill(password)
+    colleague.get_by_role("button", name="Se connecter", exact=True).click()
+    colleague.get_by_role("button", name=f"Annoter {title}", exact=True).click()
+    colleague.get_by_role("button", name=comment, exact=False).click()
+    expect(colleague.get_by_text("Indices lexicaux ·", exact=False)).to_have_count(0)
+    colleague.get_by_role("combobox", name="Affinité").select_option("negative")
+    colleague.get_by_role("button", name="Remettre l’annotation indépendante").click()
+    expect(colleague.get_by_text("Annotation indépendante remise.", exact=True)).to_be_visible()
+    colleague.close()
+
+    owner.get_by_role("button", name="Annotations", exact=True).click()
+    owner.get_by_role("button", name=comment, exact=False).click()
+    owner.get_by_role("button", name="Préremplir avec les indices lexicaux").click()
+    owner.get_by_role("combobox", name="Affinité").select_option("positive")
+    owner.get_by_role("button", name="Enregistrer l’annotation").click()
+    expect(owner.get_by_text("Annotation enregistrée.", exact=True)).to_be_visible()
+    owner.get_by_role("button", name="Équipe", exact=True).click()
+    expect(owner.get_by_text("1 observation(s) annotée(s) à deux", exact=False)).to_be_visible()
+    expect(owner.get_by_role("row", name="Affinité 0 1")).to_be_visible()
+
+    owner.get_by_role("button", name="Résultats et exports").click()
+    expect(owner.get_by_text("Amitié → BookTok")).to_be_visible()
+    with owner.expect_download() as report:
+        owner.get_by_role("button", name="Télécharger le rapport PDF").click()
+    assert report.value.suggested_filename == "littrust-rapport.pdf"
+    assert Path(report.value.path()).read_bytes().startswith(b"%PDF-")
+    with owner.expect_download() as bundle:
+        owner.get_by_role("button", name="Télécharger le dossier ZIP", exact=True).click()
+    with ZipFile(bundle.value.path()) as archive:
+        assert set(archive.namelist()) == {
+            "rapport.pdf", "agregats.csv", "dictionnaire.csv", "manifeste.json",
+        }
+        manifest = json.loads(archive.read("manifeste.json"))
+        assert manifest["questionnaires"][0]["format"] == "discovery-v1"
+        if os.getenv("LITTRUST_SCREENSHOTS") == "1":
+            (ROOT / "test-results" / "rapport-etude-fictive.pdf").write_bytes(archive.read("rapport.pdf"))
+
+
 def smoke() -> None:
     suffix = token_hex(4)
     researcher = f"researcher-{suffix}@example.com"
     reader = f"reader-{suffix}@example.com"
     password = token_urlsafe(30)
     admin = f"admin-{suffix}@example.com"
+    reviewer = f"reviewer-{suffix}@example.com"
     create_account(researcher, password, "researcher")
+    create_account(reviewer, password, "researcher")
     create_account(admin, password, "admin")
 
     with sync_playwright() as playwright:
@@ -129,6 +230,7 @@ def smoke() -> None:
         login.click()
         expect(page.get_by_role("heading", level=1)).to_have_text("Laboratoire de recherche littéraire")
         exercise_lab(page, suffix)
+        exercise_workflow(page, browser, suffix, reviewer, password)
         page.get_by_role("link", name="Imports", exact=True).click()
         expect(page.get_by_role("heading", level=1)).to_have_text("Imports bibliographiques")
 

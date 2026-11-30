@@ -4,6 +4,7 @@ import { AccountPage } from './account';
 import { AdminPage } from './admin';
 import { requireAdmin, requireSession } from './auth-navigation';
 import { LabEntry } from './lab/entry';
+import { SurveyPage } from './lab/survey-page';
 import { BookPageView, CatalogPage } from './catalog';
 import { HomePage } from './home';
 import { ReaderPage } from './reader';
@@ -27,6 +28,7 @@ export const routes: Routes = [
     canActivate: [requireAdmin],
   },
   { path: 'laboratoire', component: LabEntry, title: 'Laboratoire de recherche · LitTrust AI' },
+  { path: 'questionnaire', component: SurveyPage, title: 'Questionnaire de recherche · LitTrust AI' },
   { path: 'recherche', component: ResearchPage, title: 'Imports bibliographiques · LitTrust AI' },
   { path: 'projet', component: AboutPage, title: 'Le projet · LitTrust AI' },
   { path: '**', redirectTo: '' },

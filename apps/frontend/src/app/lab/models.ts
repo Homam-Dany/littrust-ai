@@ -2,6 +2,7 @@ export interface StudyInput {
   title: string;
   question: string;
   hypotheses: string;
+  analysis_plan: string;
   population: string;
   period_start: string | null;
   period_end: string | null;
@@ -11,6 +12,7 @@ export interface Questionnaire {
   title: string;
   questions: string;
   version: number;
+  format?: 'manual' | 'discovery-v1';
 }
 
 export interface Manifest {
@@ -25,6 +27,7 @@ export interface Study extends StudyInput {
   id: string;
   questionnaires: Questionnaire[];
   last_analysis: Manifest | null;
+  protocol: FrozenProtocol | null;
 }
 
 export type CorpusKind = 'synthetic' | 'authorized_comments' | 'survey';
@@ -88,6 +91,7 @@ export interface Observation {
     observed_on: string | null;
     book_title: string;
     reported_source: string | null;
+    consulted_sources?: string[] | null;
     declared_trust: number | null;
   };
   analysis: {
@@ -129,6 +133,7 @@ export interface Summary {
   factors: Record<string, number>;
   expressed_trust: Record<string, number>;
   source_factors: Record<string, Record<string, number>>;
+  trajectories: { steps: string[]; count: number }[];
   batches: { number: number; sha256: string; kind: CorpusKind }[];
   declared_trust: Distribution;
   declared_factors: Record<string, Distribution>;
@@ -137,6 +142,64 @@ export interface Summary {
     labels: { family: string; code: string; tp: number; fp: number; fn: number; f1: number }[];
   };
 }
+
+export interface FrozenProtocol extends StudyInput {
+  questionnaire: Questionnaire;
+  frozen_at: number;
+  sha256: string;
+}
+
+export interface CollectionStatus {
+  status: 'draft' | 'open' | 'closed';
+  opened_at: number | null;
+  closed_at: number | null;
+  invitations: number;
+  responses: number;
+}
+
+export interface SurveyInstrument {
+  title: string;
+  instructions: string;
+  version: number;
+  format: 'discovery-v1';
+  mode: 'demo' | 'research';
+}
+
+export interface SurveyResponse {
+  consent: true;
+  text: string;
+  book_title: string;
+  language: string;
+  age_band: string;
+  reported_source: string | null;
+  consulted_sources: string[];
+  declared_trust: number | null;
+  expertise_rating: number | null;
+  affinity_rating: number | null;
+  popularity_rating: number | null;
+  authenticity_rating: number | null;
+}
+
+export interface SharedStudy {
+  id: string;
+  title: string;
+}
+
+export interface Comparison {
+  reviewer: { email: string; active: boolean } | null;
+  submitted_n: number;
+  paired_n: number;
+  factor_counts: Record<string, { comparable: number; agreed: number }>;
+  items: {
+    id: string;
+    text: string;
+    owner: HumanAnnotation;
+    colleague: HumanAnnotation;
+    differences: string[];
+  }[];
+}
+
+export type ReportFormat = 'csv' | 'json' | 'pdf' | 'zip';
 
 export const SOURCES: Record<string, string> = {
   teacher: 'Enseignement', friend: 'Amitié', family: 'Famille', library: 'Bibliothèque',

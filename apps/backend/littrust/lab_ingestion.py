@@ -58,6 +58,8 @@ def check_row(raw: dict, kind: str) -> ObservationInput:
     )
     if any(isinstance(raw.get(field), bool) for field in rating_fields):
         raise ValueError("Les mesures ordinales attendent des valeurs entières de 1 à 5.")
+    if isinstance(raw.get("consulted_sources"), str):
+        raw = {**raw, "consulted_sources": raw["consulted_sources"].split("|")}
     try:
         row = ObservationInput.model_validate(raw)
     except ValidationError as exc:
@@ -92,7 +94,11 @@ def check_row(raw: dict, kind: str) -> ObservationInput:
             row.authenticity_rating,
             row.reported_source,
         )
-        if row.age_band != "unknown" or any(v is not None for v in questionnaire_values):
+        if (
+            row.age_band != "unknown"
+            or row.consulted_sources
+            or any(v is not None for v in questionnaire_values)
+        ):
             raise ValueError(
                 "Les commentaires publics seuls ne renseignent pas les mesures du questionnaire."
             )
@@ -103,6 +109,8 @@ def prepare_observation(
     row: ObservationInput, key: str, metadata: ImportMetadata
 ) -> tuple[str, dict]:
     values = row.model_dump(mode="json", exclude={"text", "participant_code"})
+    if not row.consulted_sources:
+        values.pop("consulted_sources")
     values["participant"] = (
         hmac_digest(bytes.fromhex(key), row.participant_code.encode(), "sha256").hex()
         if row.participant_code

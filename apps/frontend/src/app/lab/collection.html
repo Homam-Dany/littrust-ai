@@ -1,0 +1,86 @@
+<section class="panel">
+  <h2>Collecte par invitation</h2>
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (versions().length) {
+    @if (study().protocol; as protocol) {
+      <p class="field-help">Protocole figé le {{ protocol.frozen_at * 1000 | date:'dd/MM/yyyy HH:mm':'UTC' }} UTC
+        · {{ protocol.questionnaire.title }}, version {{ protocol.questionnaire.version }}.</p>
+    } @else {
+      <form class="form-stack lab-form" (ngSubmit)="freeze()">
+        <label>Version du formulaire en ligne
+          <select name="live-version" [(ngModel)]="version" (ngModelChange)="preview.set(null)">
+            @for (item of versions(); track item.version) {
+              <option [ngValue]="item.version">{{ item.title }} · v{{ item.version }}</option>
+            }
+          </select>
+        </label>
+        <p class="field-help">Enregistrez vos hypothèses et votre plan d’analyse dans Protocole. Le gel conserve le formulaire et le protocole dans une version datée.</p>
+        <button type="submit" class="button primary" [disabled]="busy() || version === null">Figer le protocole</button>
+      </form>
+    }
+    <button type="button" class="button secondary lab-form" (click)="showPreview()">
+      {{ preview() ? 'Fermer l’aperçu' : 'Prévisualiser le formulaire' }}
+    </button>
+    @if (preview(); as form) {
+      <section class="survey-page lab-form" aria-label="Aperçu du formulaire">
+        <h3>{{ form.title }}</h3>
+        <p class="field-help">Aperçu de la version {{ form.version }}. La simulation ne crée aucune réponse.</p>
+        <lt-survey-form [preview]="true" [instrument]="form" (previewNotice)="notice.set('Simulation réussie. Aucune réponse enregistrée.')" />
+      </section>
+    }
+  } @else {
+    <p class="field-help">Enregistrez une version de type « Formulaire en ligne » dans l’onglet Questionnaire pour démarrer.</p>
+  }
+
+  @if (state(); as status) {
+    <div class="lab-form">
+      <h3>{{ statusLabels[status.status] }}</h3>
+      @if (status.status !== 'draft') {
+        <dl class="metadata">
+          <dt>Liens créés</dt><dd>{{ status.invitations }}</dd>
+          <dt>Réponses reçues</dt><dd>{{ status.responses }}</dd>
+        </dl>
+        <button type="button" class="button secondary" (click)="refresh()" [disabled]="busy()">Actualiser le suivi</button>
+      }
+      @if (status.status === 'draft' && study().protocol) {
+        <form class="form-stack lab-form" (ngSubmit)="change('open')">
+          @if (mode() === 'research') {
+            <label>Référence du protocole autorisé<input name="approval-ref" required maxlength="250" [(ngModel)]="reference"></label>
+            <label class="consent"><input type="checkbox" required name="approved" [(ngModel)]="approved">
+              <span>Je confirme que le protocole est autorisé et que la notice présente les modalités de participation et de retrait.</span>
+            </label>
+          } @else {
+            <p class="field-help">En démonstration, recueillez uniquement des réponses fictives.</p>
+          }
+          <button type="submit" class="button primary" [disabled]="busy() || (mode() === 'research' && (!approved || !reference.trim()))">Ouvrir la collecte</button>
+        </form>
+      }
+      @if (status.status === 'open') {
+        <div class="lab-actions lab-form">
+          <button type="button" class="button primary" (click)="generate()" [disabled]="busy()">Créer un lien individuel</button>
+          <button type="button" class="button secondary" (click)="closing = true" [disabled]="busy()">Clôturer la collecte</button>
+        </div>
+        @if (closing) {
+          <div class="notice lab-form">
+            <p>Les liens encore inutilisés cesseront de fonctionner. Les réponses enregistrées restent dans le corpus.</p>
+            <div class="lab-actions">
+              <button type="button" class="button primary" (click)="change('close')" [disabled]="busy()">Confirmer la clôture</button>
+              <button type="button" class="button secondary" (click)="closing = false">Annuler</button>
+            </div>
+          </div>
+        }
+        @if (invitation(); as link) {
+          <div class="form-stack lab-form">
+            <label>Lien à remettre au participant<input readonly [value]="link.url" (focus)="$any($event.target).select()"></label>
+            <p class="field-help">Une seule réponse par lien. Expiration le {{ link.expires | date:'dd/MM/yyyy HH:mm':'UTC' }} UTC.</p>
+            <div class="lab-actions">
+              <button type="button" class="button secondary" (click)="copy(link.url)">Copier le lien</button>
+              <a class="button secondary" [href]="link.url" target="_blank" rel="noopener noreferrer">Ouvrir le questionnaire</a>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  } @else if (busy()) { <p role="status">Chargement du suivi…</p> }
+</section>

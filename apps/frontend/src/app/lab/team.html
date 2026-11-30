@@ -1,0 +1,86 @@
+<div class="research-grid">
+  <section class="panel">
+    <h2>Partager cette étude</h2>
+    <p class="field-help">Invitez un compte chercheur existant. L’étude apparaîtra dans « Études partagées » pour ce compte.</p>
+    @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (result()?.reviewer; as reviewer) {
+      <p>{{ reviewer.email }} · {{ reviewer.active ? 'Accès actif' : 'Accès inactif' }}</p>
+      @if (reviewer.active) {
+        <button type="button" class="button secondary" (click)="revoke()" [disabled]="busy()">Retirer l’accès</button>
+      }
+    }
+    <form class="form-stack lab-form" #assignment="ngForm" (ngSubmit)="assignment.valid && invite()">
+      <label>Adresse e-mail du collègue<input name="reviewer-email" type="email" required email maxlength="254" [(ngModel)]="email"></label>
+      <button type="submit" class="button primary" [disabled]="busy() || assignment.invalid">Donner accès à l’annotation</button>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="section-heading">
+      <h2>Accord entre annotateurs</h2>
+      <button type="button" class="button secondary" (click)="refresh(0)" [disabled]="busy()">Actualiser la comparaison</button>
+    </div>
+    @if (result(); as comparison) {
+      <p>{{ comparison.paired_n }} observation(s) annotée(s) à deux · {{ comparison.submitted_n }} annotation(s) remises par le collègue.</p>
+      <p class="field-help">La comparaison utilise votre première révision et l’annotation indépendante remise. Un facteur compte quand au moins l’un des deux l’a retenu. L’accord exige la même polarité.</p>
+      <div class="lab-table">
+        <table>
+          <caption>Accords sur les facteurs de confiance</caption>
+          <thead><tr><th scope="col">Facteur</th><th scope="col">Accords</th><th scope="col">Comparables</th></tr></thead>
+          <tbody>
+            @for (factor of factors; track factor[0]) {
+              <tr><th scope="row">{{ factor[1] }}</th>
+                <td>{{ comparison.factor_counts[factor[0]]?.agreed ?? 0 }}</td>
+                <td>{{ comparison.factor_counts[factor[0]]?.comparable ?? 0 }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (busy()) { <p role="status">Chargement de la comparaison…</p> }
+  </section>
+</div>
+
+@if (result(); as comparison) {
+  <section class="section panel">
+    <h2>Comparer les annotations remises</h2>
+    @for (pair of comparison.items; track pair.id) {
+      <details class="lab-details">
+        <summary>{{ pair.text.slice(0, 105) }}{{ pair.text.length > 105 ? '…' : '' }}</summary>
+        <blockquote class="lab-quote lab-text">{{ pair.text }}</blockquote>
+        <p class="field-help">
+          @for (difference of pair.differences; track difference) {
+            <span class="lab-evidence">{{ differences[difference] }}</span>
+          } @empty { Accord sur les catégories comparées. }
+        </p>
+        <div class="research-grid lab-form">
+          @for (annotation of [pair.owner, pair.colleague]; track $index) {
+            <article>
+              <h3>{{ $index === 0 ? 'Votre première révision' : 'Annotation du collègue' }}</h3>
+              <p>Sources · {{ sourceSummary(annotation) }}</p>
+              <ul>
+                @for (factor of annotation.factors; track factor.code) {
+                  <li>{{ factorNames[factor.code] }} · {{ directions[factor.polarity] }}
+                    @if (factor.quote) { <q>{{ factor.quote }}</q> }
+                  </li>
+                } @empty { <li>Aucun facteur retenu.</li> }
+              </ul>
+              <p>Confiance exprimée · {{ directions[annotation.expressed_trust] }}</p>
+              @if (annotation.note) { <p>{{ annotation.note }}</p> }
+            </article>
+          }
+        </div>
+        <button class="button secondary lab-form" type="button" (click)="review.emit(pair.id)">
+          Revoir mon annotation
+        </button>
+      </details>
+    } @empty {
+      <p class="field-help">Les observations apparaîtront ici après la remise des deux annotations.</p>
+    }
+    @if (offset > 0 || offset + 25 < comparison.paired_n) {
+      <div class="lab-actions lab-form">
+        <button type="button" class="button secondary" [disabled]="busy() || offset === 0" (click)="refresh(offset - 25)">Précédentes</button>
+        <button type="button" class="button secondary" [disabled]="busy() || offset + 25 >= comparison.paired_n" (click)="refresh(offset + 25)">Suivantes</button>
+      </div>
+    }
+  </section>
+}

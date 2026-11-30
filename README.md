@@ -2,7 +2,7 @@
 
 Observatoire intelligent de la recommandation littéraire. Master Ingénierie des Données et Intelligence Artificielle, Faculté des Sciences et Techniques de Tanger, 2026–2027. Homam Dany et Houssam El Hajioui, sous l’encadrement de Pr. Sanae Dahman.
 
-Le laboratoire privé permet de créer des études sur les sources de découverte et la confiance. Il prend en charge le questionnaire versionné, l’import CSV/JSON, l’annotation, les indices lexicaux français et les exports. Le catalogue bibliographique et les suggestions par genre restent disponibles. Les [données de démonstration](data/samples/README.md) séparent notices et commentaires fictifs.
+Le laboratoire privé permet de créer des études sur les sources de découverte et la confiance. Il permet de figer un protocole, de recueillir des réponses par lien individuel, d’importer un CSV/JSON, de comparer deux annotations et d’exporter un dossier PDF/ZIP. Les indices lexicaux français signalent des extraits vérifiables. Le catalogue bibliographique et les suggestions par genre restent disponibles. Les [données de démonstration](data/samples/README.md) séparent notices et commentaires fictifs.
 
 **Pour le professeur** [Dossier de reprise](research_handover/01_PRESENTATION_DU_PROJET.md) · [Première étude pilote](research_handover/04_GUIDE_PRISE_EN_MAIN_CHERCHEUR.md) · [Rapport final d’audit](reports/audit/RAPPORT_FINAL_AUDIT.md).
 

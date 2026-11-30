@@ -7,13 +7,17 @@ import { Icon } from '../icon';
 import { LabApi } from './lab-api';
 import { LabAnnotation } from './annotation';
 import { LabResults } from './results';
+import { LabCollection } from './collection';
+import { LabShared } from './shared';
+import { LabTeam } from './team';
 import {
   AnnotationInput, Batch, Cohort, CorpusKind, Layer, Observation, ObservationPage, Revision,
-  Study, StudyInput, Summary,
+  Questionnaire, ReportFormat, SharedStudy, Study, StudyInput, Summary,
 } from './models';
 
 const INITIAL: StudyInput = {
-  title: '', question: '', population: '', hypotheses: '', period_start: null, period_end: null,
+  title: '', question: '', population: '', hypotheses: '', analysis_plan: '',
+  period_start: null, period_end: null,
 };
 
 const INSTRUMENT = `0. Lire la notice, demander l’accord volontaire et expliquer le retrait. En cas de refus, ne recueillir aucune réponse.
@@ -25,11 +29,24 @@ const INSTRUMENT = `0. Lire la notice, demander l’accord volontaire et expliqu
 6. Aviez-vous l’intention de lire le livre ? Avez-vous suivi la recommandation ? Si vous avez lu le livre, quelle a été votre satisfaction ?
 7. Qu’est-ce qui a justifié votre décision ? Décrivez-le sans citer de nom, compte, adresse ou lien.`;
 
-type Section = 'protocole' | 'corpus' | 'annotation' | 'questionnaire' | 'resultats';
+const DISCOVERY_TEMPLATE = {
+  title: 'Découverte littéraire et confiance',
+  question: 'Par quelles sources les jeunes lecteurs découvrent-ils des livres et quels facteurs associent-ils à leur confiance dans une recommandation ?',
+  population: 'Lecteurs de 18 à 25 ans, selon leur âge déclaré',
+  hypotheses: 'Hypothèse à examiner · la confiance déclarée varie selon l’affinité de goûts et l’expertise perçue.',
+  analysis_plan: 'Décrire les sources et parcours déclarés. Présenter les distributions de confiance et les valeurs manquantes. Examiner séparément les quatre facteurs sur les observations 18–25 ans. Documenter les exclusions et les analyses exploratoires.',
+};
+const SURVEY_INTRO = 'Pensez à une recommandation précise de livre. Les questions portent sur le parcours qui vous a mené au livre et sur la confiance que vous accordiez à cette recommandation.';
+
+type Section = 'protocole' | 'corpus' | 'annotation' | 'questionnaire' | 'resultats' | 'collecte' | 'equipe';
+const EXPORT_NAMES: Record<ReportFormat, string> = {
+  csv: 'littrust-agregats.csv', json: 'littrust-agregats.json',
+  pdf: 'littrust-rapport.pdf', zip: 'littrust-dossier.zip',
+};
 
 @Component({
   selector: 'lt-lab-workspace',
-  imports: [FormsModule, RouterLink, Icon, LabAnnotation, LabResults],
+  imports: [FormsModule, RouterLink, Icon, LabAnnotation, LabResults, LabCollection, LabShared, LabTeam],
   templateUrl: './lab.html',
 })
 export class LabPage {
@@ -37,6 +54,8 @@ export class LabPage {
   private readonly lab = inject(LabApi);
   readonly studies = signal<Study[] | null>(null);
   readonly active = signal<Study | null>(null);
+  readonly sharedStudies = signal<SharedStudy[]>([]);
+  readonly shared = signal<SharedStudy | null>(null);
   readonly batches = signal<Batch[]>([]);
   readonly currentBatch = signal<Batch | null>(null);
   readonly page = signal<ObservationPage | null>(null);
@@ -49,7 +68,8 @@ export class LabPage {
   readonly busy = signal(false);
   readonly sections: [Section, string][] = [
     ['protocole', 'Protocole'], ['corpus', 'Corpus'], ['annotation', 'Annotations'],
-    ['questionnaire', 'Questionnaire'], ['resultats', 'Résultats et exports'],
+    ['questionnaire', 'Questionnaire'], ['collecte', 'Collecte'],
+    ['equipe', 'Équipe'], ['resultats', 'Résultats et exports'],
   ];
   readonly batchKinds: Record<CorpusKind, string> = {
     synthetic: 'Cas synthétiques', authorized_comments: 'Commentaires autorisés', survey: 'Questionnaire',
@@ -65,6 +85,8 @@ export class LabPage {
   questionnaireVersion = '';
   questionnaireTitle = 'Questionnaire pilote';
   questions = INSTRUMENT;
+  surveyIntro = SURVEY_INTRO;
+  questionnaireFormat: NonNullable<Questionnaire['format']> = 'manual';
   offset = 0;
   cohort: Cohort = 'all';
   layer: Layer = 'human';
@@ -75,7 +97,11 @@ export class LabPage {
   }
 
   async refreshList() {
-    await this.perform(async () => this.studies.set(await firstValueFrom(this.lab.list())));
+    await this.perform(async () => {
+      const [owned, shared] = await Promise.all([firstValueFrom(this.lab.list()), firstValueFrom(this.lab.shared())]);
+      this.studies.set(owned);
+      this.sharedStudies.set(shared);
+    });
   }
 
   open(study: Study) {
@@ -99,6 +125,8 @@ export class LabPage {
     this.privateExport = false;
     this.questionnaireTitle = 'Questionnaire pilote';
     this.questions = INSTRUMENT;
+    this.surveyIntro = SURVEY_INTRO;
+    this.questionnaireFormat = 'manual';
     this.notice.set('');
     this.error.set('');
   }
@@ -112,9 +140,16 @@ export class LabPage {
   private clean(draft: StudyInput): StudyInput {
     return {
       title: draft.title.trim(), question: draft.question.trim(), population: draft.population.trim(),
-      hypotheses: draft.hypotheses.trim(), period_start: draft.period_start || null,
+      hypotheses: draft.hypotheses.trim(), analysis_plan: draft.analysis_plan.trim(),
+      period_start: draft.period_start || null,
       period_end: draft.period_end || null,
     };
+  }
+
+  useTemplate() {
+    for (const key of ['title', 'question', 'population', 'hypotheses', 'analysis_plan'] as const) {
+      if (!this.createDraft[key].trim()) this.createDraft[key] = DISCOVERY_TEMPLATE[key];
+    }
   }
 
   async create() {
@@ -127,7 +162,7 @@ export class LabPage {
     });
   }
 
-  private setStudy(study: Study) {
+  setStudy(study: Study) {
     this.active.set(study);
     this.studies.update(items => items?.map(item => item.id === study.id ? study : item) ?? null);
   }
@@ -145,7 +180,12 @@ export class LabPage {
     this.error.set('');
     if (section === 'corpus') await this.perform(() => this.loadBatches(study));
     if (section === 'annotation') await this.reloadObservations(study, 0);
-    if (section === 'resultats') await this.reloadSummary(study);
+    if (section === 'resultats') {
+      await this.perform(async () => {
+        this.setStudy(await firstValueFrom(this.lab.study(study.id)));
+        await this.loadSummary(study);
+      });
+    }
   }
 
   chooseFile(event: Event) {
@@ -178,10 +218,27 @@ export class LabPage {
 
   async saveQuestionnaire(study: Study) {
     await this.perform(async () => {
-      const version = await firstValueFrom(this.lab.questionnaire(study.id, this.questionnaireTitle, this.questions));
+      const questions = this.questionnaireFormat === 'manual' ? this.questions : this.surveyIntro;
+      const version = await firstValueFrom(this.lab.questionnaire(study.id, this.questionnaireTitle, questions, this.questionnaireFormat));
       this.setStudy({ ...study, questionnaires: [...study.questionnaires, version] });
       this.notice.set('Nouvelle version du questionnaire enregistrée.');
     });
+  }
+
+  useQuestionnaire(version: Questionnaire) {
+    this.questionnaireTitle = version.title;
+    this.questionnaireFormat = version.format ?? 'manual';
+    if (this.questionnaireFormat === 'manual') this.questions = version.questions;
+    else this.surveyIntro = version.questions;
+  }
+
+  async reviewObservation(study: Study, id: string) {
+    await this.selectSection('annotation', study);
+    const observation = await firstValueFrom(this.lab.observation(study.id, id)).catch(error => {
+      this.error.set(describeError(error));
+      return null;
+    });
+    if (observation) await this.chooseObservation(study, observation);
   }
 
   async runAnalysis(study: Study) {
@@ -234,14 +291,14 @@ export class LabPage {
     await this.perform(() => this.loadSummary(study));
   }
 
-  async export(study: Study, format: 'csv' | 'json', include = false) {
+  async export(study: Study, format: ReportFormat, include = false) {
     if (include && !this.privateExport) return;
     await this.perform(async () => {
       const blob = await firstValueFrom(this.lab.download(study.id, this.layer, this.cohort, format, include));
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = include ? 'littrust-etude-privee.json' : 'littrust-agregats.' + format;
+      link.download = include ? 'littrust-dossier-prive.' + format : EXPORT_NAMES[format];
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     });

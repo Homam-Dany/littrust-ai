@@ -12,6 +12,10 @@ class Study(Base):
     title: Mapped[str] = mapped_column(String(180))
     question: Mapped[str] = mapped_column(Text)
     hypotheses: Mapped[str] = mapped_column(Text)
+    analysis_plan: Mapped[str] = mapped_column(Text, default="")
+    protocol: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    collection_opened_at: Mapped[int | None] = mapped_column(BigInteger)
+    collection_closed_at: Mapped[int | None] = mapped_column(BigInteger)
     population: Mapped[str] = mapped_column(String(180))
     period_start: Mapped[str | None] = mapped_column(String(10))
     period_end: Mapped[str | None] = mapped_column(String(10))
@@ -70,5 +74,36 @@ class Review(Base):
         ForeignKey("lab_observations.id", ondelete="CASCADE"), index=True
     )
     revision: Mapped[int]
+    created_at: Mapped[int] = mapped_column(BigInteger)
+    annotation: Mapped[dict] = mapped_column(JSON)
+
+
+class SurveyInvitation(Base):
+    __tablename__ = "lab_survey_invitations"
+
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    study_id: Mapped[str] = mapped_column(
+        ForeignKey("lab_studies.id", ondelete="CASCADE"), index=True
+    )
+    expires_at: Mapped[int] = mapped_column(BigInteger)
+    submitted_at: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class StudyReviewer(Base):
+    __tablename__ = "lab_study_reviewers"
+
+    study_id: Mapped[str] = mapped_column(
+        ForeignKey("lab_studies.id", ondelete="CASCADE"), primary_key=True
+    )
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
+    active: Mapped[bool]
+
+
+class SecondAnnotation(Base):
+    __tablename__ = "lab_second_annotations"
+
+    observation_id: Mapped[str] = mapped_column(
+        ForeignKey("lab_observations.id", ondelete="CASCADE"), primary_key=True
+    )
     created_at: Mapped[int] = mapped_column(BigInteger)
     annotation: Mapped[dict] = mapped_column(JSON)

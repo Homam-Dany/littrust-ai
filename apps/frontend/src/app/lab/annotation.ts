@@ -24,6 +24,7 @@ export class LabAnnotation {
   readonly observation = input.required<Observation>();
   readonly revisions = input.required<Revision[]>();
   readonly busy = input(false);
+  readonly independent = input(false);
   readonly saved = output<AnnotationInput>();
 
   readonly sources = Object.entries(SOURCES).filter(([code]) => code !== 'unknown');
@@ -35,6 +36,19 @@ export class LabAnnotation {
 
   constructor() {
     effect(() => { this.draft = annotationDraft(this.observation()); });
+  }
+
+  applySuggestions() {
+    const draft = this.draft;
+    const analysis = this.observation().analysis;
+    if (!draft || analysis?.status !== 'heuristic_unvalidated') return;
+    draft.sources = analysis.sources.map(item => ({ code: item.code, quote: item.text }));
+    draft.factors = analysis.factors.map(item => ({
+      code: item.code, polarity: item.polarity, quote: item.evidence[0]?.text ?? '',
+    }));
+    draft.expressed_trust = analysis.expressed_trust;
+    draft.trust_quote = analysis.trust_evidence[0]?.text ?? '';
+    draft.book_sentiment = analysis.book_sentiment;
   }
 
   source(code: string) {

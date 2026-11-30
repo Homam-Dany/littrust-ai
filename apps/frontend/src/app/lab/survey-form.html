@@ -1,0 +1,71 @@
+@let form = instrument();
+<form class="form-stack lab-form" #responseForm="ngForm" (ngSubmit)="submit()">
+  <fieldset>
+    <legend>Avant de répondre</legend>
+    <p class="lab-text">{{ form.instructions }}</p>
+    @if (form.mode === 'demo') {
+      <p class="notice">Mode démonstration. Saisissez uniquement une réponse fictive.</p>
+    }
+    <label class="consent">
+      <input type="checkbox" required name="consent" [(ngModel)]="consent">
+      @if (form.mode === 'demo') {
+        <span>Je confirme que ma réponse est fictive.</span>
+      } @else {
+        <span>J’ai 18 ans ou plus, j’ai lu la notice et je consens à participer à cette étude.</span>
+      }
+    </label>
+  </fieldset>
+  <fieldset>
+    <legend>Votre découverte du livre</legend>
+    <div class="lab-dates">
+      <label>Tranche d’âge
+        <select name="age" [(ngModel)]="draft.age_band">
+          @for (age of ages; track age[0]) { <option [value]="age[0]">{{ age[1] }}</option> }
+        </select>
+      </label>
+      <label>Langue de votre réponse
+        <select name="language" [(ngModel)]="draft.language">
+          @for (language of languages; track language[0]) { <option [value]="language[0]">{{ language[1] }}</option> }
+        </select>
+      </label>
+    </div>
+    <label>Titre du livre (facultatif)<input name="book-title" maxlength="180" [(ngModel)]="draft.book_title"></label>
+    <label>Première source de découverte
+      <select name="source" [(ngModel)]="draft.reported_source">
+        <option [ngValue]="null">Non renseignée</option>
+        @for (source of sources; track source[0]) { <option [value]="source[0]">{{ source[1] }}</option> }
+      </select>
+    </label>
+    @for (label of ['Canal consulté ensuite', 'Deuxième canal consulté', 'Troisième canal consulté']; track label; let index = $index) {
+      @if (index === 0 || followUp[index - 1]) {
+        <label>{{ label }}
+          <select [name]="'follow-up-' + index" [(ngModel)]="followUp[index]"
+            (ngModelChange)="!$event && followUp.fill(null, index + 1)">
+            <option [ngValue]="null">Non renseigné</option>
+            @for (source of sources; track source[0]) { <option [value]="source[0]">{{ source[1] }}</option> }
+          </select>
+        </label>
+      }
+    }
+  </fieldset>
+  <fieldset>
+    <legend>Votre confiance dans la recommandation</legend>
+    <p class="field-help">Ces réponses sont facultatives. 1 correspond à une appréciation très faible et 5 à une appréciation très forte.</p>
+    @for (rating of ratings; track rating[0]) {
+      <label>{{ rating[1] }}
+        <select [name]="rating[0]" [(ngModel)]="draft[rating[0]]">
+          <option [ngValue]="null">Je préfère ne pas répondre</option>
+          @for (level of levels; track level) { <option [ngValue]="level">{{ level }}</option> }
+        </select>
+      </label>
+    }
+  </fieldset>
+  <label>Racontez votre découverte et ce qui vous a convaincu ou fait hésiter
+    <textarea name="comment" rows="4" maxlength="3000" required
+      aria-describedby="survey-text-help" [(ngModel)]="draft.text"></textarea>
+  </label>
+  <p class="field-help" id="survey-text-help">Évitez de citer le nom d’une personne, ses coordonnées, un compte ou un lien.</p>
+  <button class="button primary" type="submit" [disabled]="busy() || (!preview() && (responseForm.invalid || !draft.text.trim()))">
+    {{ preview() ? 'Simuler l’envoi' : 'Envoyer ma réponse' }}
+  </button>
+</form>

@@ -39,6 +39,7 @@ class StudyInput(Strict):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=3000)
     ]
     hypotheses: Paragraph = ""
+    analysis_plan: Paragraph = ""
     population: Title
     period_start: date | None = None
     period_end: date | None = None
@@ -52,6 +53,7 @@ class StudyInput(Strict):
 
 class QuestionnaireInput(Strict):
     title: Title
+    format: Literal["manual", "discovery-v1"] = "manual"
     questions: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6000)
     ]
@@ -107,6 +109,7 @@ class ObservationInput(Strict):
     observed_on: date | None = None
     book_title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=180)] = ""
     reported_source: Source | None = None
+    consulted_sources: list[Source] = Field(default_factory=list, max_length=3)
     declared_trust: Likert | None = None
     expertise_rating: Likert | None = None
     affinity_rating: Likert | None = None

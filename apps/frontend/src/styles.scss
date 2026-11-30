@@ -263,6 +263,25 @@ legend { color: var(--muted); font-size: .84rem; }
 .lab-details summary { cursor: pointer; font-weight: 800; }
 .lab-details[open] summary { margin-bottom: .5rem; }
 .lab-evidence { display: block; color: var(--muted); overflow-wrap: anywhere; }
+mark.lab-evidence {
+  display: inline;
+  padding: 0 .18em;
+  border-radius: .18em;
+  background: var(--halo);
+  color: var(--ink);
+}
+.lab-protocol-fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.lab-path { margin: 0; padding-inline-start: 1.4rem; }
+.survey-page { max-width: 720px; margin-inline: auto; }
+.survey-page .form-stack fieldset { display: grid; gap: 12px; min-width: 0; }
+.survey-page h1 { font-size: clamp(2.1rem, 5vw, 3.8rem); }
 .lab-observations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .5rem; }
 .lab-observations .button { display: block; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .lab-observations small { display: block; color: var(--muted); }

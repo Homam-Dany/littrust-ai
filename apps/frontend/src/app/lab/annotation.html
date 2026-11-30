@@ -1,0 +1,106 @@
+@let item = observation();
+<div class="research-grid section">
+  <article class="panel">
+    <h2>Fiche de l’observation</h2>
+    <dl class="metadata">
+      <dt>Langue déclarée</dt><dd>{{ item.declared.language === 'unknown' ? 'Inconnue' : item.declared.language }}</dd>
+      <dt>Plateforme de publication</dt><dd>{{ item.declared.publication_platform || 'Non renseignée' }}</dd>
+      <dt>Source déclarée</dt><dd>{{ sourceNames[item.declared.reported_source || 'unknown'] }}</dd>
+      <dt>Âge déclaré</dt><dd>{{ item.declared.age_band === 'unknown' ? 'Inconnu' : item.declared.age_band }}</dd>
+      <dt>Confiance déclarée</dt><dd>{{ item.declared.declared_trust === null ? 'Non renseignée' : item.declared.declared_trust + '/5' }}</dd>
+      @if (item.declared.book_title) { <dt>Livre déclaré</dt><dd>{{ item.declared.book_title }}</dd> }
+    </dl>
+    <blockquote class="lab-quote lab-text">{{ item.text }}</blockquote>
+    @if (item.analysis; as analysis) {
+      <details class="lab-details">
+        <summary>Indices lexicaux · {{ analysis.version }}</summary>
+        @if (analysis.status === 'unsupported_language') {
+          <p>Langue hors couverture. Une annotation humaine reste possible.</p>
+        } @else {
+          <p class="field-help">Méthode exploratoire, à vérifier sur le texte. Les extraits signalent des indices.</p>
+          <h3>Sources repérées</h3>
+          <ul>@for (source of analysis.sources; track source.code) {
+            <li><strong>{{ sourceNames[source.code] }}</strong> · « {{ source.text }} »</li>
+          } @empty { <li>Source indéterminée.</li> }</ul>
+          <h3>Facteurs et polarité</h3>
+          <ul>@for (factor of analysis.factors; track factor.code) {
+            <li><strong>{{ factorNames[factor.code] }}</strong> · {{ directions[factor.polarity] }}
+              @for (quote of factor.evidence; track quote.start) { <span class="lab-evidence">« {{ quote.text }} »</span> }
+            </li>
+          } @empty { <li>Aucun extrait repéré.</li> }</ul>
+          <dl class="metadata">
+            <dt>Confiance exprimée</dt><dd>{{ directions[analysis.expressed_trust] }}
+              @for (quote of analysis.trust_evidence; track quote.start) { <span class="lab-evidence">« {{ quote.text }} »</span> }
+            </dd>
+            <dt>Sentiment envers le livre</dt><dd>{{ directions[analysis.book_sentiment] }}
+              @for (quote of analysis.book_evidence; track quote.start) { <span class="lab-evidence">« {{ quote.text }} »</span> }
+            </dd>
+          </dl>
+        }
+      </details>
+    } @else {
+      <p class="field-help">Lancez l’analyse pour obtenir des indices lexicaux.</p>
+    }
+    @if (revisions().length) {
+      <h3 class="lab-form">Historique des annotations</h3>
+      @for (revision of revisions(); track revision.revision) {
+        <details class="lab-details"><summary>Révision {{ revision.revision }}</summary>
+          <ul>
+            @for (source of revision.annotation.sources; track source.code) {
+              <li>{{ sourceNames[source.code] }} @if (source.quote) { · « {{ source.quote }} » }</li>
+            }
+            @for (factor of revision.annotation.factors; track factor.code) {
+              <li>{{ factorNames[factor.code] }} · {{ directions[factor.polarity] }} @if (factor.quote) { · « {{ factor.quote }} » }</li>
+            }
+            <li>Confiance exprimée · {{ directions[revision.annotation.expressed_trust] }}</li>
+          </ul>
+          @if (revision.annotation.note) { <p>{{ revision.annotation.note }}</p> }
+        </details>
+      }
+    }
+  </article>
+  <article class="panel">
+    <h2>Annotation humaine</h2>
+    <p class="field-help">Les extraits doivent être copiés mot pour mot. Une source ou un facteur sans preuve peut rester indéterminé.</p>
+    @if (draft; as data) {
+      <form class="form-stack lab-form" (ngSubmit)="saved.emit(data)">
+        <fieldset>
+          <legend>Sources de découverte</legend>
+          @for (entry of sources; track entry[0]) {
+            <div class="lab-label">
+              <label class="consent">
+                <input type="checkbox" [checked]="!!source(entry[0])" (change)="toggleSource(entry[0], $any($event.target).checked)">
+                {{ entry[1] }}
+              </label>
+              @if (source(entry[0]); as label) {
+                <label>Extrait · {{ entry[1] }}<input [name]="'source-' + entry[0]" maxlength="600" [(ngModel)]="label.quote"></label>
+              }
+            </div>
+          }
+        </fieldset>
+        <fieldset>
+          <legend>Facteurs de confiance exprimés</legend>
+          @for (entry of factors; track entry[0]) {
+            <div class="lab-label">
+              <label>{{ entry[1] }}<select [name]="'factor-' + entry[0]" [ngModel]="factor(entry[0])?.polarity ?? ''" (ngModelChange)="chooseFactor(entry[0], $event)">
+                <option value="">Non mentionné</option><option value="positive">Positif</option><option value="negative">Négatif</option><option value="mixed">Mixte</option><option value="uncertain">Mentionné, polarité incertaine</option>
+              </select></label>
+              @if (factor(entry[0]); as label) {
+                <label>Extrait · {{ entry[1] }}<input [name]="'quote-' + entry[0]" maxlength="600" [(ngModel)]="label.quote"></label>
+              }
+            </div>
+          }
+        </fieldset>
+        <label>Confiance exprimée envers la recommandation<select name="expressed" [(ngModel)]="data.expressed_trust">
+          <option value="undetermined">Indéterminée</option><option value="positive">Positive</option><option value="negative">Négative</option><option value="mixed">Mixte</option>
+        </select></label>
+        <label>Extrait · Confiance exprimée<input name="trust-quote" maxlength="600" [(ngModel)]="data.trust_quote"></label>
+        <label>Sentiment envers le livre<select name="book-sentiment" [(ngModel)]="data.book_sentiment">
+          <option value="undetermined">Indéterminé</option><option value="positive">Positif</option><option value="negative">Négatif</option><option value="mixed">Mixte</option>
+        </select></label>
+        <label>Note d’annotation<textarea name="note" rows="3" maxlength="600" [(ngModel)]="data.note"></textarea></label>
+        <button class="button primary" type="submit" [disabled]="busy()">Enregistrer l’annotation</button>
+      </form>
+    }
+  </article>
+</div>

@@ -15,4 +15,5 @@ artifacts
 data/*
 !data/samples
 !data/samples/demo-catalog.csv
+!data/samples/lab-pilot.csv
 backups/

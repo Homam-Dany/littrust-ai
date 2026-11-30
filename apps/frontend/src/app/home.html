@@ -1,14 +1,21 @@
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-copy">
-    <p class="eyebrow"><span></span> Observatoire littéraire</p>
-    <h1 id="hero-title">Comment découvre-t-on<br class="wide-break"> un <em>livre</em> ?</h1>
-    <p class="hero-lede">Explorez le catalogue et découvrez comment LitTrust AI étudie la confiance que les lecteurs accordent aux recommandations.</p>
-    <div class="hero-actions">
-      <a routerLink="/catalogue" class="button hero-primary">Explorer le catalogue <lt-icon name="arrow" /></a>
-      <a routerLink="/projet" class="button hero-secondary">Découvrir le projet</a>
+<section class="lab-welcome" aria-labelledby="welcome-title">
+  <div class="welcome-copy">
+    <h1 id="welcome-title">Laboratoire de <em>recherche littéraire</em></h1>
+    <p>Par quels canaux les jeunes lecteurs découvrent-ils les livres ? Étudiez les sources de découverte et les facteurs de confiance exprimés dans leurs commentaires.</p>
+    <div class="welcome-actions">
+      <a class="button primary" routerLink="/laboratoire">Ouvrir le laboratoire <lt-icon name="arrow" /></a>
+      <a class="button secondary" routerLink="/catalogue">Explorer le catalogue</a>
     </div>
   </div>
+  <div class="welcome-factors">
+    <h2>Ce qui fonde la confiance</h2>
+    <ul><li>Expertise</li><li>Affinité</li><li>Popularité</li><li>Authenticité</li></ul>
+  </div>
 </section>
+
+@if (api.overview()?.mode === 'demo') {
+  <div class="section"><lt-lab-preview /></div>
+}
 
 @if (api.overview(); as overview) {
   <dl class="metrics" aria-label="Le catalogue en chiffres">

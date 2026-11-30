@@ -1,0 +1,41 @@
+<section class="panel lab-preview" aria-labelledby="preview-heading">
+  <div class="section-heading">
+    <div><h2 id="preview-heading">Une analyse en exemple</h2>
+      <p class="field-help">Cas fictif analysé par les mêmes règles françaises que le laboratoire.</p></div>
+    <form class="toolbar preview-form" (ngSubmit)="run()">
+      <label>Choisir un cas
+        <select name="sample" [(ngModel)]="sample" [disabled]="loading()">
+          <option value="library">Plateforme et source</option>
+          <option value="affinity">Affinité de goûts</option>
+          <option value="distrust">Méfiance malgré l’expertise</option>
+        </select>
+      </label>
+      <button class="button primary" type="submit" [disabled]="loading()">Analyser l’exemple</button>
+    </form>
+  </div>
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @else if (result(); as item) {
+    <div class="preview-grid" aria-live="polite">
+      <div class="preview-text">
+        <h3>Commentaire fictif</h3>
+        <blockquote class="lab-quote lab-text">{{ item.text }}</blockquote>
+        <p class="field-help">Plateforme de publication · {{ item.publication_platform || 'non renseignée' }}</p>
+      </div>
+      <dl class="preview-findings">
+        <div><dt>Source de découverte</dt><dd>
+          @for (source of item.analysis.sources; track source.code) {
+            <span>{{ sources[source.code] }} <q>{{ source.text }}</q></span>
+          } @empty { <span>Indéterminée</span> }
+        </dd></div>
+        <div><dt>Facteurs repérés</dt><dd>
+          @for (factor of item.analysis.factors; track factor.code) {
+            <span>{{ factors[factor.code] }} · {{ directions[factor.polarity] }}
+              @for (quote of factor.evidence; track quote.start) { <q>{{ quote.text }}</q> }
+            </span>
+          } @empty { <span>Aucun indice repéré</span> }
+        </dd></div>
+        <div><dt>Confiance exprimée</dt><dd>{{ directions[item.analysis.expressed_trust] }}</dd></div>
+      </dl>
+    </div>
+  } @else if (loading()) { <p role="status">Analyse de l’exemple…</p> }
+</section>

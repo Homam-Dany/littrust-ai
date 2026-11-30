@@ -1,5 +1,6 @@
 from alembic import context
 
+from littrust import lab_models  # noqa: F401
 from littrust.config import Settings
 from littrust.db import Database
 from littrust.models import Base

@@ -1,0 +1,138 @@
+[
+  {
+    "text": "Mon professeur m’a conseillé ce livre car il connaît parfaitement la littérature française.",
+    "sources": [
+      "teacher"
+    ],
+    "factors": {
+      "expertise": "positive"
+    },
+    "trust": "undetermined",
+    "platform": "",
+    "band": "18-20",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "J’ai découvert ce roman grâce à une amie qui partage exactement mes goûts littéraires.",
+    "sources": [
+      "friend"
+    ],
+    "factors": {
+      "affinity": "positive"
+    },
+    "trust": "undetermined",
+    "platform": "",
+    "band": "21-25",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "J’ai commencé ce livre parce qu’il était devenu viral sur BookTok.",
+    "sources": [
+      "booktok"
+    ],
+    "factors": {
+      "popularity": "positive"
+    },
+    "trust": "undetermined",
+    "platform": "",
+    "band": "unknown",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "Je fais confiance à cette influenceuse parce qu’elle parle aussi des défauts des livres qu’elle recommande.",
+    "sources": [
+      "influencer"
+    ],
+    "factors": {
+      "authenticity": "positive"
+    },
+    "trust": "positive",
+    "platform": "",
+    "band": "18-20",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "Je lui fais confiance parce qu’elle connaît très bien les romans policiers et partage mes goûts.",
+    "sources": [],
+    "factors": {
+      "expertise": "positive",
+      "affinity": "positive"
+    },
+    "trust": "positive",
+    "platform": "",
+    "band": "unknown",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "Je me méfie des livres trop populaires sur les réseaux sociaux.",
+    "sources": [],
+    "factors": {
+      "popularity": "negative"
+    },
+    "trust": "negative",
+    "platform": "",
+    "band": "21-25",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "Je ne lui fais pas confiance malgré son expertise.",
+    "sources": [],
+    "factors": {
+      "expertise": "uncertain"
+    },
+    "trust": "negative",
+    "platform": "",
+    "band": "unknown",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "Ce roman contient 250 pages.",
+    "sources": [],
+    "factors": {},
+    "trust": "undetermined",
+    "platform": "",
+    "band": "unknown",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "J’ai adoré le livre, mais je ne fais pas confiance à la personne qui me l’a recommandé.",
+    "sources": [],
+    "factors": {},
+    "trust": "negative",
+    "platform": "",
+    "band": "26-34",
+    "book_sentiment": "positive"
+  },
+  {
+    "text": "J’ai découvert ce livre à la bibliothèque.",
+    "sources": [
+      "library"
+    ],
+    "factors": {},
+    "trust": "undetermined",
+    "platform": "Goodreads",
+    "band": "18-20",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "Mon ami m’a parlé de ce livre, puis j’ai regardé plusieurs vidéos BookTube avant de l’acheter.",
+    "sources": [
+      "friend",
+      "booktube"
+    ],
+    "factors": {},
+    "trust": "undetermined",
+    "platform": "",
+    "band": "21-25",
+    "book_sentiment": "undetermined"
+  },
+  {
+    "text": "On m’a conseillé ce livre.",
+    "sources": [],
+    "factors": {},
+    "trust": "undetermined",
+    "platform": "",
+    "band": "unknown",
+    "book_sentiment": "undetermined"
+  }
+]

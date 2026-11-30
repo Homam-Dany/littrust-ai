@@ -7,6 +7,7 @@
     </a>
     <nav aria-label="Navigation principale">
       <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}"><lt-icon name="home" />Accueil</a>
+      <a routerLink="/laboratoire" routerLinkActive="active" ariaCurrentWhenActive="page"><lt-icon name="chart" />Laboratoire</a>
       <a routerLink="/catalogue" routerLinkActive="active" ariaCurrentWhenActive="page"><lt-icon name="books" />Catalogue</a>
       <a routerLink="/lecteur" routerLinkActive="active" ariaCurrentWhenActive="page"><lt-icon name="user" />Espace lecteur</a>
       @if (api.user()?.role === 'admin') {

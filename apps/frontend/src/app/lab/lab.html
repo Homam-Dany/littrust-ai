@@ -1,0 +1,233 @@
+@if (api.user()?.role === 'researcher') {
+<header class="page-intro">
+  <h1>Laboratoire de recherche littéraire</h1>
+  @if (!active()) { <p>Créez une étude pour examiner vos corpus, leurs sources de découverte et les facteurs de confiance exprimés.</p> }
+</header>
+@if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+@if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+
+@if (active(); as study) {
+  <section class="panel lab-context" aria-label="Étude sélectionnée">
+    <div>
+      <button class="button plain" type="button" (click)="closeStudy()" [disabled]="busy()"><lt-icon name="back" /> Mes études</button>
+      <h2>{{ study.title }}</h2>
+      <p>{{ study.population }}</p>
+    </div>
+    <button class="button primary" type="button" (click)="runAnalysis(study)" [disabled]="busy()">Lancer l’analyse lexicale</button>
+  </section>
+  <nav class="lab-tabs" aria-label="Sections de l’étude">
+    @for (tab of sections; track tab[0]) {
+      <button class="button secondary" type="button" [aria-pressed]="section() === tab[0]" [disabled]="busy()" (click)="selectSection(tab[0], study)">{{ tab[1] }}</button>
+    }
+  </nav>
+
+  @switch (section()) {
+    @case ('protocole') {
+      <section class="panel">
+        <h2>Protocole de l’étude</h2>
+        <form class="form-stack lab-form" #protocol="ngForm" (ngSubmit)="protocol.valid && saveProtocol(study)">
+          <label>Titre<input name="title" required maxlength="180" [(ngModel)]="protocolDraft.title"></label>
+          <label>Problématique<textarea name="question" required rows="3" maxlength="3000" [(ngModel)]="protocolDraft.question"></textarea></label>
+          <label>Hypothèses<textarea name="hypotheses" rows="3" maxlength="3000" [(ngModel)]="protocolDraft.hypotheses"></textarea></label>
+          <label>Population cible<input name="population" required maxlength="180" [(ngModel)]="protocolDraft.population"></label>
+          <div class="lab-dates">
+            <label>Début de période<input type="date" name="period_start" [(ngModel)]="protocolDraft.period_start"></label>
+            <label>Fin de période<input type="date" name="period_end" [(ngModel)]="protocolDraft.period_end"></label>
+          </div>
+          <button class="button primary" type="submit" [disabled]="busy() || protocol.invalid">Enregistrer le protocole</button>
+        </form>
+      </section>
+    }
+    @case ('corpus') {
+      <div class="research-grid">
+        <section class="panel">
+          <h2>Importer un corpus</h2>
+          <p class="field-help">CSV ou JSON UTF-8, 512 Kio et 1 000 observations par étude. Retirez les identifiants directs et les liens avant l’import.</p>
+          <div class="lab-actions">
+            <a class="text-link" href="/api/v1/lab/template.csv" download>Télécharger le modèle CSV</a>
+            @if (api.overview()?.mode === 'demo') {
+              <a class="text-link" href="/api/v1/lab/pilot.csv" download>Télécharger le corpus pilote fictif</a>
+            }
+          </div>
+          <form class="form-stack lab-form" (ngSubmit)="submitImport(study)">
+            <label>Fichier du corpus<input type="file" name="corpus" accept=".csv,.json,text/csv,application/json" (change)="chooseFile($event)"></label>
+            @if (api.overview()?.mode === 'research') {
+              <label>Type de corpus<select name="kind" [(ngModel)]="kind"><option value="authorized_comments">Commentaires autorisés</option><option value="survey">Réponses à un questionnaire</option></select></label>
+              @if (kind === 'survey') {
+                <label>Version de questionnaire<select name="version" [(ngModel)]="questionnaireVersion">
+                  <option value="">Choisir une version</option>
+                  @for (version of study.questionnaires; track version.version) {
+                    <option [value]="version.version">{{ version.title }} · v{{ version.version }}</option>
+                  }
+                </select></label>
+              }
+              <label>Référence des droits ou de l’autorisation<input name="rights" required maxlength="250" [(ngModel)]="rightsRef"></label>
+            } @else {
+              <p class="notice">Cette instance accepte les lots synthétiques de démonstration. Les études restent privées.</p>
+            }
+            <label>Provenance<input name="provenance" required maxlength="250" [(ngModel)]="provenance"></label>
+            <label class="consent"><input type="checkbox" name="approved" [(ngModel)]="approved">
+              <span>J’atteste la provenance et les droits d’usage de ce lot. Les données ont été minimisées.</span>
+            </label>
+            <button type="submit" class="button primary"
+              [disabled]="busy() || !file || !provenance.trim() || !approved || (api.overview()?.mode === 'research' && (!rightsRef.trim() || (kind === 'survey' && !questionnaireVersion)))">
+              Valider et importer le corpus
+            </button>
+          </form>
+        </section>
+        <section class="panel">
+          <h2>Rapport de qualité</h2>
+          @if (currentBatch(); as batch) {
+            <p class="notice" [class.error]="batch.quality.status === 'rejected'" role="status">{{ batch.quality.status === 'accepted' ? 'Lot accepté' : 'Lot rejeté' }}</p>
+            <dl class="metadata">
+              <dt>Lot</dt><dd>{{ batch.number }} · {{ batchKinds[batch.kind] }}</dd>
+              <dt>Provenance</dt><dd>{{ batch.provenance }}</dd>
+              <dt>Lignes</dt><dd>{{ batch.quality.rows }}</dd>
+              <dt>Insérées</dt><dd>{{ batch.quality.inserted }}</dd>
+              <dt>Doublons</dt><dd>{{ batch.quality.duplicates }}</dd>
+              <dt>Erreurs</dt><dd>{{ batch.quality.invalid }}</dd>
+              <dt>Empreinte SHA-256</dt><dd><code class="digest">{{ batch.sha256 }}</code></dd>
+            </dl>
+            @if (batch.quality.issues.length) {
+              <ul class="issues">@for (issue of batch.quality.issues; track $index) {
+                <li>{{ issue.line ? 'Ligne ' + issue.line + ' · ' : '' }}{{ issue.message }}</li>
+              }</ul>
+            }
+          } @else {
+            <p class="field-help">Importez un lot ou ouvrez un rapport enregistré.</p>
+          }
+          <ul class="history" aria-label="Lots enregistrés">
+            @for (batch of batches(); track batch.id) {
+              <li><span>Lot {{ batch.number }} · {{ batch.provenance }}</span>
+                <button type="button" class="button secondary" (click)="currentBatch.set(batch)" [attr.aria-pressed]="currentBatch()?.id === batch.id">Rapport</button>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+    }
+    @case ('questionnaire') {
+      <div class="research-grid">
+        <section class="panel">
+          <h2>Préparer un questionnaire</h2>
+          <p class="field-help">Adaptez l’instrument pilote et enregistrez une version pour chaque protocole approuvé. Recueillez les réponses avec un outil autorisé par l’établissement, puis importez-les dans Corpus.</p>
+          <form class="form-stack lab-form" #instrument="ngForm" (ngSubmit)="instrument.valid && saveQuestionnaire(study)">
+            <label>Titre du questionnaire<input name="instrument-title" required maxlength="180" [(ngModel)]="questionnaireTitle"></label>
+            <label>Questions et consignes<textarea name="questions" required maxlength="6000" rows="15" [(ngModel)]="questions"></textarea></label>
+            <button class="button primary" type="submit" [disabled]="busy() || instrument.invalid">Enregistrer une version</button>
+          </form>
+        </section>
+        <section class="panel">
+          <h2>Versions enregistrées</h2>
+          @for (version of study.questionnaires; track version.version) {
+            <details class="lab-details"><summary>Version {{ version.version }} · {{ version.title }}</summary>
+              <p class="lab-text">{{ version.questions }}</p>
+              <button type="button" class="button secondary" (click)="questionnaireTitle = version.title; questions = version.questions">Utiliser comme brouillon</button>
+            </details>
+          } @empty {
+            <p class="field-help">Aucune version enregistrée.</p>
+          }
+        </section>
+      </div>
+    }
+    @case ('annotation') {
+      <section class="panel">
+        <div class="section-heading">
+          <h2>Observations et annotations</h2>
+          <label>Tranche d’âge<select name="annotation-cohort" [(ngModel)]="cohort" (ngModelChange)="reloadObservations(study, 0)" [disabled]="busy()">
+            <option value="all">Toutes</option><option value="young">18–25 ans déclarés</option><option value="unknown">Âge inconnu</option><option value="other">Autres tranches déclarées</option>
+          </select></label>
+        </div>
+        @if (page(); as result) {
+          <p class="field-help">{{ result.total }} observation(s)</p>
+          <div class="lab-observations">
+            @for (item of result.items; track item.id) {
+              <button type="button" class="button secondary" [attr.aria-pressed]="selected()?.id === item.id" (click)="chooseObservation(study, item)" [disabled]="busy()">
+                {{ item.text.slice(0, 95) }}{{ item.text.length > 95 ? '…' : '' }}<small>{{ item.annotation_revision ? 'Annotée' : 'À annoter' }}</small>
+              </button>
+            } @empty { <p class="empty">Aucune observation dans cette sélection.</p> }
+          </div>
+          @if (offset > 0 || offset + 25 < result.total) {
+            <nav class="pagination" aria-label="Pages des observations">
+              <button class="button secondary" type="button" (click)="reloadObservations(study, offset - 25)" [disabled]="busy() || offset === 0">Précédent</button>
+              <button class="button secondary" type="button" (click)="reloadObservations(study, offset + 25)" [disabled]="busy() || offset + 25 >= result.total">Suivant</button>
+            </nav>
+          }
+        }
+      </section>
+      @if (selected(); as item) {
+        <lt-lab-annotation [observation]="item" [revisions]="revisions()" [busy]="busy()" (saved)="saveAnnotation(study, item, $event)" />
+      }
+    }
+    @case ('resultats') {
+      <section class="panel">
+        <div class="section-heading">
+          <h2>Résultats de l’étude</h2>
+          <div class="lab-dates">
+            <label>Origine des étiquettes<select name="layer" [(ngModel)]="layer" (ngModelChange)="reloadSummary(study)" [disabled]="busy()">
+              <option value="human">Annotations humaines</option><option value="lexical">Indices lexicaux</option><option value="declared">Sources déclarées</option>
+            </select></label>
+            <label>Tranche d’âge<select name="summary-cohort" [(ngModel)]="cohort" (ngModelChange)="reloadSummary(study)" [disabled]="busy()">
+              <option value="all">Toutes</option><option value="young">18–25 ans déclarés</option><option value="unknown">Âge inconnu</option><option value="other">Autres tranches déclarées</option>
+            </select></label>
+          </div>
+        </div>
+        @if (study.last_analysis; as run) {
+          <details class="lab-details">
+            <summary>Manifeste d’analyse · {{ run.model }}</summary>
+            <p>{{ run.supported }} observations francophones traitées sur {{ run.observations }}.</p>
+            <dl class="metadata"><dt>Entrées</dt><dd><code>{{ run.input_sha256 }}</code></dd><dt>Sorties</dt><dd><code>{{ run.output_sha256 }}</code></dd></dl>
+          </details>
+        }
+        @if (summary(); as metrics) {
+          <lt-lab-results [result]="metrics" />
+        }
+      </section>
+      <section class="section panel">
+        <h2>Exporter les résultats</h2>
+        <p class="field-help">Les exports reprennent le filtre et l’origine sélectionnés. Avant diffusion, vérifiez les droits, les petits effectifs et les risques de réidentification.</p>
+        <div class="lab-actions">
+          <button class="button secondary" type="button" (click)="export(study, 'csv')" [disabled]="busy()">Télécharger le tableau CSV</button>
+          <button class="button secondary" type="button" (click)="export(study, 'json')" [disabled]="busy()">Télécharger le rapport JSON</button>
+        </div>
+        <label class="consent lab-form"><input type="checkbox" [(ngModel)]="privateExport">Je confirme l’export privé du texte, des données déclarées et des annotations.</label>
+        <button class="button secondary" type="button" (click)="export(study, 'json', true)" [disabled]="busy() || !privateExport">Exporter les observations annotées</button>
+      </section>
+    }
+  }
+} @else {
+  <div class="research-grid">
+    <section class="panel">
+      <h2>Mes études</h2>
+      @if (studies(); as items) {
+        <ul class="history" aria-label="Études disponibles">
+          @for (study of items; track study.id) {
+            <li><div><strong>{{ study.title }}</strong><small>{{ study.population }}</small></div>
+              <button class="button secondary" type="button" (click)="open(study)" [disabled]="busy()" [attr.aria-label]="'Ouvrir ' + study.title">Ouvrir</button>
+            </li>
+          } @empty { <li>Aucune étude créée.</li> }
+        </ul>
+      } @else if (busy()) { <p role="status">Chargement des études…</p> }
+      @else { <button class="button secondary" type="button" (click)="refreshList()">Réessayer</button> }
+      <a class="text-link lab-form" routerLink="/recherche">Imports du catalogue public <lt-icon name="arrow" /></a>
+    </section>
+    <section class="panel">
+      <h2>Nouvelle étude</h2>
+      <form class="form-stack lab-form" #studyForm="ngForm" (ngSubmit)="studyForm.valid && create()">
+        <label>Titre de l’étude<input name="study-title" required maxlength="180" [(ngModel)]="createDraft.title"></label>
+        <label>Problématique<textarea name="study-question" required rows="3" maxlength="3000" [(ngModel)]="createDraft.question"></textarea></label>
+        <label>Hypothèses<textarea name="study-hypotheses" rows="3" maxlength="3000" [(ngModel)]="createDraft.hypotheses"></textarea></label>
+        <label>Population cible<input name="study-population" required maxlength="180" [(ngModel)]="createDraft.population"></label>
+        <div class="lab-dates">
+          <label>Début de période<input type="date" name="start" [(ngModel)]="createDraft.period_start"></label>
+          <label>Fin de période<input type="date" name="end" [(ngModel)]="createDraft.period_end"></label>
+        </div>
+        <button class="button primary" type="submit" [disabled]="busy() || studyForm.invalid">Créer l’étude</button>
+      </form>
+    </section>
+  </div>
+}
+} @else {
+  <p class="notice">Connectez-vous avec un compte chercheur pour consulter les études.</p>
+  <a class="button primary" routerLink="/connexion">Connexion</a>
+}

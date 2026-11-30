@@ -1,5 +1,6 @@
 """Parcours navigateur sur une instance Compose dédiée aux essais."""
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -20,6 +21,61 @@ def create_account(email: str, password: str, role: str) -> None:
     )
 
 
+def exercise_lab(page, suffix: str) -> None:
+    title = f"Étude pilote {suffix}"
+    page.get_by_label("Titre de l’étude").fill(title)
+    page.get_by_label("Problématique").fill("Comment les lecteurs découvrent-ils ce roman ?")
+    page.get_by_label("Hypothèses").fill("Les mentions d’expertise seront codées.")
+    page.get_by_label("Population cible").fill("18 à 25 ans déclarés")
+    page.get_by_role("button", name="Créer l’étude", exact=True).click()
+    expect(page.get_by_role("heading", name=title)).to_be_visible()
+
+    page.get_by_role("button", name="Questionnaire", exact=True).click()
+    page.get_by_role("button", name="Enregistrer une version", exact=True).click()
+    expect(page.get_by_text("Version 1 · Questionnaire pilote", exact=True)).to_be_visible()
+
+    page.get_by_role("button", name="Corpus", exact=True).click()
+    with page.expect_download() as pilot:
+        page.get_by_role("link", name="Télécharger le corpus pilote fictif").click()
+    assert pilot.value.suggested_filename == "lab-pilot-synthetique.csv"
+    # Preserve the advertised filename; Playwright may store the download under a UUID.
+    page.get_by_label("Fichier du corpus").set_input_files({
+        "name": pilot.value.suggested_filename, "mimeType": "text/csv",
+        "buffer": Path(pilot.value.path()).read_bytes(),
+    })
+    page.get_by_label("Provenance", exact=True).fill("Cas fictifs de l’audit")
+    page.get_by_role("checkbox", name="J’atteste la provenance", exact=False).check()
+    page.get_by_role("button", name="Valider et importer le corpus", exact=True).click()
+    expect(page.get_by_text("Lot accepté", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Lancer l’analyse lexicale", exact=True).click()
+    expect(page.get_by_text("Analyse lexicale terminée.", exact=True)).to_be_visible()
+
+    page.get_by_role("button", name="Annotations", exact=True).click()
+    page.get_by_role("button", name="J’ai découvert ce livre à la bibliothèque.", exact=False).click()
+    expect(page.get_by_text("Goodreads", exact=True)).to_be_visible()
+    page.get_by_text("Indices lexicaux · fr-lexical-1", exact=True).click()
+    expect(page.get_by_text("« bibliothèque »", exact=False)).to_be_visible()
+    page.get_by_role("checkbox", name="Bibliothèque", exact=True).check()
+    page.get_by_label("Extrait · Bibliothèque", exact=True).fill("à la bibliothèque")
+    page.get_by_role("button", name="Enregistrer l’annotation", exact=True).click()
+    expect(page.get_by_text("Annotation enregistrée.", exact=True)).to_be_visible()
+    expect(page.get_by_text("Révision 1", exact=True)).to_be_visible()
+
+    page.get_by_role("button", name="Résultats et exports", exact=True).click()
+    expect(page.get_by_text("Aucune mesure directe de confiance", exact=False)).to_be_visible()
+    page.get_by_label("Origine des étiquettes").select_option("lexical")
+    expect(page.get_by_text("12 observation(s) avec cette méthode", exact=False)).to_be_visible()
+    with page.expect_download() as export:
+        page.get_by_role("button", name="Télécharger le rapport JSON").click()
+    report = json.loads(Path(export.value.path()).read_text(encoding="utf-8"))
+    assert report["summary"]["sources"]["library"] == 1
+    assert report["summary"]["labeled_n"] == 12 and report["mode"] == "demo"
+    assert "observations" not in report
+    page.get_by_role("button", name="Mes études", exact=True).click()
+    page.get_by_role("button", name=f"Ouvrir {title}", exact=True).click()
+    expect(page.get_by_role("heading", name=title)).to_be_visible()
+
+
 def smoke() -> None:
     suffix = token_hex(4)
     researcher = f"researcher-{suffix}@example.com"
@@ -35,7 +91,18 @@ def smoke() -> None:
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(BASE)
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Comment découvre-t-on")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Laboratoire de recherche littéraire")
+        sample = page.get_by_role("region", name="Une analyse en exemple")
+        expect(sample.get_by_text("Plateforme de publication · Goodreads")).to_be_visible()
+        sample.get_by_label("Choisir un cas").select_option("distrust")
+        sample.get_by_role("button", name="Analyser l’exemple").click()
+        expect(sample.get_by_text("Négative", exact=True)).to_be_visible()
+
+        page.get_by_role("link", name="Ouvrir le laboratoire").click()
+        expect(page.get_by_role("link", name="Connexion chercheur")).to_be_visible()
+        expect(page.get_by_role("heading", name="Nouvelle étude")).to_have_count(0)
+        assert page.request.get(BASE + "/laboratoire").headers.get("cache-control") == "no-store"
+        page.get_by_role("link", name="Accueil", exact=True).click()
         expect(page.get_by_text("Mode démonstration", exact=False)).to_be_visible()
         expect(page.get_by_role("heading", name="À lire dans le catalogue")).to_be_visible()
 
@@ -60,6 +127,9 @@ def smoke() -> None:
         expect(page.get_by_role("alert")).to_have_text("Identifiants incorrects.")
         page.get_by_label("Adresse e-mail").fill(researcher)
         login.click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Laboratoire de recherche littéraire")
+        exercise_lab(page, suffix)
+        page.get_by_role("link", name="Imports", exact=True).click()
         expect(page.get_by_role("heading", level=1)).to_have_text("Imports bibliographiques")
 
         title = f"Le Voyage de test {suffix}"
@@ -114,6 +184,11 @@ def smoke() -> None:
         expect(admin_page.get_by_role("heading", level=1)).to_have_text("Administration")
         admin_page.reload()
         expect(admin_page.get_by_role("heading", level=1)).to_have_text("Administration")
+        admin_page.get_by_role("link", name="Laboratoire", exact=True).click()
+        expect(admin_page.get_by_role("heading", name="Une analyse en exemple")).to_be_visible()
+        expect(admin_page.get_by_role("heading", name="Nouvelle étude")).to_have_count(0)
+        admin_page.get_by_role("link", name="Gérer les accès chercheurs").click()
+        expect(admin_page.get_by_role("heading", level=1)).to_have_text("Administration")
 
         accounts = admin_page.get_by_role("region", name="Comptes utilisateurs")
         accounts.get_by_label("Rechercher par e-mail").fill(reader)
@@ -133,7 +208,7 @@ def smoke() -> None:
         page.get_by_label("Adresse e-mail").fill(reader)
         page.get_by_label("Mot de passe").fill(password)
         page.get_by_role("button", name="Se connecter", exact=True).click()
-        expect(page.get_by_role("heading", level=1)).to_have_text("Imports bibliographiques")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Laboratoire de recherche littéraire")
         assert not errors, errors
         page.close()
         admin_page.close()

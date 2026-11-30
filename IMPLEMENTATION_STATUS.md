@@ -1,6 +1,6 @@
 # État d’implémentation
 
-Livraison du 30 novembre 2026, version de démonstration 0.1.0.
+Audit du 30 novembre 2026. L’état d’origine est sauvegardé par le tag local `audit-avant-ae80316`. Les résultats de ce jalon portent sur le logiciel et le pilote fictif.
 
 | Fonction | État | Vérification |
 | --- | --- | --- |
@@ -14,8 +14,10 @@ Livraison du 30 novembre 2026, version de démonstration 0.1.0.
 | Vue descriptive du catalogue et thème | Testée | Données PostgreSQL, bascule du thème et Chromium mobile |
 | Notebooks bibliographiques et poster A1 | Testée | Trois exécutions Jupyter. PDF A1 d’une page et texte extractible |
 | Source LaTeX, bibliographie et guides | Implémentée | Moteur LaTeX indisponible localement |
-| GitHub Actions | Implémentée | Les premières exécutions hébergées ont validé frontend et secrets. Les jobs backend et compose ciblent Ubuntu 24.04 pour la version Python 3.14.3 verrouillée |
-| Connecteurs, formats additionnels, questionnaires, annotation et exports | À faire | Prochaine étape de phase 2 |
+| GitHub Actions | Implémentée | Quatre jobs réussis sur la référence ae80316. La version auditée a été rejouée localement. |
+| Laboratoire de recherche | Testée | Aperçu de trois analyses fictives dès l’accueil en mode démo, puis études privées, import CSV/JSON et questionnaire pour les chercheurs |
+| Annotation, indices lexicaux et sorties | Testée | Douze cas textuels, extraits, révisions, agrégats et exports CSV/JSON |
+| Connecteurs, collecte publique, Excel/Parquet et exports avancés | À faire | Validation institutionnelle et prochain jalon |
 | Corpus scientifique original | Bloquée | Protocole validé, autorisations et collecte requis |
 | NLP entraîné, LTS, hybride, graphes, RAG et MLOps | À faire | Dépendent du corpus, des évaluations et des ressources de calcul |
 | Validation scientifique | À faire | Aucun modèle entraîné ni aucun résultat expérimental sur la confiance |
@@ -29,4 +31,5 @@ Livraison du 30 novembre 2026, version de démonstration 0.1.0.
 - Les scripts PowerShell et Bash via Git for Windows ont été exécutés. La relance conserve les sept notices. L’exécution Bash sous WSL ou Linux hors conteneurs reste à vérifier.
 - Le parcours Chromium sur une pile PostgreSQL séparée couvre la connexion par rôle, l’inscription, l’espace lecteur, la révocation après changement de rôle, l’import et le parcours mobile. Il vérifie l’accès administrateur après rechargement et le refus d’accès au lecteur.
 - L’audit Python OSV ne signale aucun avis connu dans les dépendances verrouillées. L’avis élevé sur Angular Router a été corrigé par mise à jour. npm recense 16 entrées modérées liées aux outils de construction. Docker Scout requiert une connexion Docker Hub pour l’analyse d’images.
-- Gitleaks 8.30.0, exécuté hors réseau sur une copie filtrée des sources, n’a détecté aucun secret.
+- Gitleaks 8.30.0, exécuté hors réseau sur une copie filtrée des sources du jalon initial, n’a détecté aucun secret.
+- Après l’audit, 33 tests Python réussis et 89,73 % de couverture. Le parcours chercheur passe dans Chromium sur PostgreSQL et la sauvegarde est restaurable. La mise à jour de l’accueil porte la suite à **34 tests réussis, 89,73 % de couverture**. Chromium vérifie l’aperçu public, l’accès administrateur et les parcours privés sur ordinateur et mobile. [Résultats complets](reports/audit/RESULTATS_TESTS.md) · [Dossier professeur](research_handover/01_PRESENTATION_DU_PROJET.md)

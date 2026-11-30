@@ -87,7 +87,11 @@ class HttpBoundary:
                 return
 
         body = bytearray()
-        limit = MAX_BODY_BYTES if scope["path"] == "/api/v1/datasets/import" else 8192
+        path = scope["path"]
+        is_import = path == "/api/v1/datasets/import" or (
+            path.startswith("/api/v1/lab/studies/") and path.endswith("/corpus")
+        )
+        limit = MAX_BODY_BYTES if is_import else 8192
         while True:
             event = await receive()
             if event["type"] == "http.disconnect":

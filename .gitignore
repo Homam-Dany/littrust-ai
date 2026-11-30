@@ -16,5 +16,9 @@ playwright-report/
 artifacts/
 data/*
 !data/samples/
+data/samples/*
+!data/samples/README.md
+!data/samples/demo-catalog.csv
+!data/samples/lab-pilot.csv
 *.log
 backups/

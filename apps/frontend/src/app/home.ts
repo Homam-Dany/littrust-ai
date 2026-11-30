@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 import { Api, describeError } from './api';
 import { BookCard } from './book-card';
 import { Icon } from './icon';
+import { LabPreview } from './lab/preview';
 import { Book } from './models';
 
 @Component({
-  imports: [RouterLink, BookCard, Icon],
+  imports: [RouterLink, BookCard, Icon, LabPreview],
   templateUrl: './home.html',
 })
 export class HomePage {

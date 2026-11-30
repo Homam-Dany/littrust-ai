@@ -1,0 +1,94 @@
+@let metrics = result();
+<p class="field-help">{{ layers[metrics.layer] }} · {{ metrics.labeled_n }} observation(s) avec cette méthode sur {{ metrics.included_n }} sélectionnée(s), corpus de {{ metrics.corpus_n }}.</p>
+<p class="field-help">Âge inconnu dans la sélection · {{ metrics.age_unknown_n }}. Période observée · {{ metrics.observed_from || 'inconnue' }} à {{ metrics.observed_to || 'inconnue' }}.</p>
+<p class="field-help">Une observation peut mentionner plusieurs sources et facteurs. Les fréquences décrivent les observations sélectionnées.</p>
+@if (metrics.batches.length) {
+  <details class="lab-details">
+    <summary>Lots de la sélection · {{ metrics.batches.length }}</summary>
+    <ul>@for (batch of metrics.batches; track batch.number) { <li>Lot {{ batch.number }} · <code>{{ batch.sha256 }}</code></li> }</ul>
+  </details>
+}
+@if (metrics.labeled_n) {
+  <div class="research-grid lab-form">
+    <section aria-labelledby="lab-sources">
+      <h3 id="lab-sources">Sources de découverte</h3>
+      <ul class="genre-chart lab-form">
+        @for (entry of entries(metrics.sources); track entry[0]) {
+          <li><span>{{ sources[entry[0]] }}</span>
+            <meter [max]="metrics.labeled_n" [value]="entry[1]" [attr.aria-label]="sources[entry[0]] + ' · ' + entry[1]"></meter>
+            <strong>{{ entry[1] }}</strong>
+          </li>
+        }
+      </ul>
+    </section>
+    @if (metrics.layer !== 'declared') {
+      <section aria-labelledby="lab-factors">
+        <h3 id="lab-factors">Facteurs de confiance exprimés</h3>
+        <ul class="genre-chart lab-form">
+          @for (entry of entries(metrics.factors); track entry[0]) {
+            <li><span>{{ factors[entry[0]] }}</span>
+              <meter [max]="metrics.labeled_n" [value]="entry[1]" [attr.aria-label]="factors[entry[0]] + ' · ' + entry[1]"></meter>
+              <strong>{{ entry[1] }}</strong>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+  @if (metrics.layer !== 'declared') {
+    <div class="lab-table">
+      <table>
+        <caption>Cooccurrences · sources et facteurs par observation</caption>
+        <thead><tr><th scope="col">Source</th>@for (factor of factorList; track factor[0]) { <th scope="col">{{ factor[1] }}</th> }</tr></thead>
+        <tbody>
+          @for (entry of entries(metrics.source_factors); track entry[0]) {
+            <tr><th scope="row">{{ sources[entry[0]] }}</th>@for (factor of factorList; track factor[0]) { <td>{{ entry[1][factor[0]] }}</td> }</tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+} @else {
+  <p class="empty">Aucune observation annotée ou analysée pour cette méthode et ce filtre.</p>
+}
+
+<section class="lab-form">
+  <h3>Confiance déclarée par questionnaire</h3>
+  @if (metrics.declared_trust.n) {
+    <p class="field-help">Échelle ordinale de 1 à 5 · médiane {{ metrics.declared_trust.median }} · {{ metrics.declared_trust.n }} renseignée(s) · {{ metrics.declared_trust.missing }} manquante(s).</p>
+    <ul class="genre-chart lab-form">
+      @for (count of metrics.declared_trust.counts; track $index) {
+        <li><span>Niveau {{ $index + 1 }}</span><meter [max]="metrics.declared_trust.n" [value]="count" [attr.aria-label]="'Niveau ' + ($index + 1)"></meter><strong>{{ count }}</strong></li>
+      }
+    </ul>
+  } @else { <p class="field-help">Aucune mesure directe de confiance dans la sélection.</p> }
+  <div class="lab-table">
+    <table>
+      <caption>Dimensions déclarées sur l’échelle 1–5</caption>
+      <thead><tr><th scope="col">Dimension</th><th scope="col">Renseignées</th><th scope="col">Manquantes</th><th scope="col">Médiane</th></tr></thead>
+      <tbody>
+        @for (entry of entries(metrics.declared_factors); track entry[0]) {
+          <tr><th scope="row">{{ factors[entry[0]] }}</th><td>{{ entry[1].n }}</td><td>{{ entry[1].missing }}</td><td>{{ entry[1].median ?? '—' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (metrics.agreement.paired_n) {
+  <details class="lab-details">
+    <summary>Diagnostic d’accord interne · {{ metrics.agreement.paired_n }} observation(s) appariée(s)</summary>
+    <p class="field-help">Le F1 mesure ici la concordance de présence d’un label avec l’annotation disponible dans ce corpus. La validation indépendante exige des données tenues à part et des annotations à l’aveugle.</p>
+    <div class="lab-table">
+      <table>
+        <caption>Concordance lexicale avec les annotations humaines</caption>
+        <thead><tr><th scope="col">Étiquette</th><th scope="col">VP</th><th scope="col">FP</th><th scope="col">FN</th><th scope="col">F1</th></tr></thead>
+        <tbody>
+          @for (label of metrics.agreement.labels; track label.family + label.code) {
+            <tr><th scope="row">{{ label.family === 'sources' ? sources[label.code] : factors[label.code] }}</th><td>{{ label.tp }}</td><td>{{ label.fp }}</td><td>{{ label.fn }}</td><td>{{ label.f1.toFixed(3) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+}

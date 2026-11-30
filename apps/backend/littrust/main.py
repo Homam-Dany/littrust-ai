@@ -14,6 +14,7 @@ from .config import Settings
 from .db import Database
 from .dependencies import DB
 from .http import LOGGER, HttpBoundary
+from .lab_api import router as lab
 from .models import Installation
 
 PREFIX = "/api/v1"
@@ -42,7 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = cfg
     app.state.database = database
     app.add_middleware(HttpBoundary)
-    for router in (accounts, catalog, imports, admin):
+    for router in (accounts, catalog, imports, admin, lab):
         app.include_router(router, prefix=PREFIX)
 
     @app.exception_handler(RequestValidationError)

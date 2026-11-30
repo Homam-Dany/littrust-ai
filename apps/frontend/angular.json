@@ -16,6 +16,7 @@
             "styles": ["src/styles.scss"],
             "assets": [{"glob": "**/*", "input": "public"}],
             "outputPath": "dist/littrust",
+            "outputHashing": "all",
             "optimization": {
               "scripts": true,
               "styles": {"minify": true, "inlineCritical": false},

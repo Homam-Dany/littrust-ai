@@ -5,7 +5,7 @@ import { Role } from './models';
 
 export function dashboardPath(role: Role, destination: string | null): string {
   if (destination === 'lecteur') return '/lecteur';
-  return { reader: '/lecteur', researcher: '/recherche', admin: '/admin' }[role];
+  return { reader: '/lecteur', researcher: '/laboratoire', admin: '/admin' }[role];
 }
 
 function accessTo(requiredRole?: Role): CanActivateFn {

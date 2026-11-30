@@ -1,0 +1,13 @@
+text,language,publication_platform,age_band,participant_code,consent,observed_on,book_title,reported_source,declared_trust,expertise_rating,affinity_rating,popularity_rating,authenticity_rating
+"Mon professeur m’a conseillé ce livre car il connaît parfaitement la littérature française.","fr","","18-20","r-00000001","","2026-10-01","","","","","","",""
+"J’ai découvert ce roman grâce à une amie qui partage exactement mes goûts littéraires.","fr","","21-25","r-00000002","","2026-10-01","","","","","","",""
+"J’ai commencé ce livre parce qu’il était devenu viral sur BookTok.","fr","","unknown","r-00000003","","2026-10-01","","","","","","",""
+"Je fais confiance à cette influenceuse parce qu’elle parle aussi des défauts des livres qu’elle recommande.","fr","","18-20","r-00000004","","2026-10-01","","","","","","",""
+"Je lui fais confiance parce qu’elle connaît très bien les romans policiers et partage mes goûts.","fr","","unknown","r-00000005","","2026-10-01","","","","","","",""
+"Je me méfie des livres trop populaires sur les réseaux sociaux.","fr","","21-25","r-00000006","","2026-10-01","","","","","","",""
+"Je ne lui fais pas confiance malgré son expertise.","fr","","unknown","r-00000007","","2026-10-01","","","","","","",""
+"Ce roman contient 250 pages.","fr","","unknown","r-00000008","","2026-10-01","","","","","","",""
+"J’ai adoré le livre, mais je ne fais pas confiance à la personne qui me l’a recommandé.","fr","","26-34","r-00000009","","2026-10-01","","","","","","",""
+"J’ai découvert ce livre à la bibliothèque.","fr","Goodreads","18-20","r-0000000a","","2026-10-01","","","","","","",""
+"Mon ami m’a parlé de ce livre, puis j’ai regardé plusieurs vidéos BookTube avant de l’acheter.","fr","","21-25","r-0000000b","","2026-10-01","","","","","","",""
+"On m’a conseillé ce livre.","fr","","unknown","r-0000000c","","2026-10-01","","","","","","",""

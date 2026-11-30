@@ -40,7 +40,8 @@ def app(settings):
             ]
         )
         db.commit()
-    return app
+    yield app
+    app.state.database.engine.dispose()
 
 
 @pytest.fixture

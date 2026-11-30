@@ -12,6 +12,6 @@ COPY --from=build /app/.venv .venv
 COPY apps/backend/alembic.ini ./
 COPY apps/backend/migrations migrations
 COPY apps/backend/littrust littrust
-COPY data/samples/demo-catalog.csv data/samples/demo-catalog.csv
+COPY data/samples/demo-catalog.csv data/samples/lab-pilot.csv data/samples/
 USER 10001:10001
 EXPOSE 8000

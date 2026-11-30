@@ -14,7 +14,7 @@ Livraison du 30 novembre 2026, version de démonstration 0.1.0.
 | Vue descriptive du catalogue et thème | Testée | Données PostgreSQL, bascule du thème et Chromium mobile |
 | Notebooks bibliographiques et poster A1 | Testée | Trois exécutions Jupyter. PDF A1 d’une page et texte extractible |
 | Source LaTeX, bibliographie et guides | Implémentée | Moteur LaTeX indisponible localement |
-| GitHub Actions | Implémentée | Commandes principales exécutées localement. Exécution hébergée encore à vérifier |
+| GitHub Actions | Implémentée | Les premières exécutions hébergées ont validé frontend et secrets. Les jobs backend et compose ciblent Ubuntu 24.04 pour la version Python 3.14.3 verrouillée |
 | Connecteurs, formats additionnels, questionnaires, annotation et exports | À faire | Prochaine étape de phase 2 |
 | Corpus scientifique original | Bloquée | Protocole validé, autorisations et collecte requis |
 | NLP entraîné, LTS, hybride, graphes, RAG et MLOps | À faire | Dépendent du corpus, des évaluations et des ressources de calcul |
